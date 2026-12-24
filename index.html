@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <title>Mo Doctor — Hospital & Partner Panel</title>
+  <style>
+    :root{
+      --sky:#0284c7;--indigo:#3730a3;--navy:#0f172a;--bg:#f8fafc;--card:#ffffff;
+      --line:#cbd5e1;--muted:#475569;--ok:#16a34a;--warn:#d97706;--red:#dc2626;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--navy);padding:12px}
+    .wrap{max-width:960px;margin:0 auto;display:grid;gap:12px}
+    .hero{background:linear-gradient(135deg,var(--sky),var(--indigo));color:#fff;border-radius:16px;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:10px}
+    .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(255,255,255,.2);color:#fff}
+    .pill{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#e2e8f0;color:var(--navy)}
+    .pill.ok{background:#dcfce7;color:#15803d}
+    .pill.warn{background:#fef3c7;color:#b45309}
+    .pill.red{background:#fee2e2;color:#b91c1c}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+    input,select,button{padding:9px 11px;border-radius:9px;border:1px solid var(--line);font-size:13px;font-family:inherit}
+    button{cursor:pointer;font-weight:700;border:0;background:var(--sky);color:#fff}
+    button.ok{background:var(--ok)} button.warn{background:var(--warn)} button.red{background:var(--red)}
+    button.dark{background:var(--navy)} button.ghost{background:#e2e8f0;color:var(--navy)}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .tabs{display:flex;gap:6px;flex-wrap:wrap}
+    .tab{background:#e2e8f0;color:var(--navy);padding:8px 12px;border-radius:9px;font-weight:700;font-size:12px}
+    .tab.active{background:var(--navy);color:#fff}
+    .doc-card{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#f8fafc}
+    .avatar{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;flex-shrink:0}
+    .booking{border:1px solid var(--line);border-radius:12px;padding:12px;background:#f8fafc;display:grid;gap:8px}
+    .muted{font-size:12px;color:var(--muted)}
+    .hidden{display:none}
+    .toast{background:#dcfce7;color:#15803d;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:700;display:none}
+    .lock-note{background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:8px 10px;border-radius:10px;font-size:12px}
+    .log{max-height:140px;overflow:auto;font-size:12px;color:var(--muted);display:grid;gap:4px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- HEADER -->
+    <div class="hero">
+      <div class="brand">
+        <svg width="42" height="42" viewBox="0 0 42 42" fill="none" aria-hidden="true">
+          <rect width="42" height="42" rx="12" fill="rgba(255,255,255,0.2)"/>
+          <path d="M21 9v24M9 21h24" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <div class="badge">MO DOCTOR • PARTNER DESK</div>
+          <h2 style="margin:3px 0 2px;font-size:18px;">Hospital &amp; Partner Panel</h2>
+          <div id="dateLine" style="font-size:12px;opacity:.95;"></div>
+        </div>
+      </div>
+      <div class="row">
+        <span id="roleBadge" class="badge">Not Logged In</span>
+        <button id="btnLogout" class="ghost hidden">Logout</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <!-- LOGIN GATE -->
+    <section id="loginView" class="card">
+      <h3 style="margin:0 0 6px;">Partner Dual Login</h3>
+      <div class="muted" style="margin-bottom:12px;">Hospital Admin (PIN <b>1111</b>) • Reception Staff (PIN <b>2222</b>)</div>
+      <div class="row">
+        <select id="loginRole">
+          <option value="hospital_admin">Hospital Admin (Full Partner Controls)</option>
+          <option value="reception_staff">Reception Staff (Token &amp; Time Only)</option>
+        </select>
+        <input id="loginPin" placeholder="Enter PIN (1111 / 2222)" style="width:170px;" />
+        <button id="btnLogin" class="ok">Login</button>
+        <button id="btnQuickAdmin" class="dark">Quick Admin (1111)</button>
+        <button id="btnQuickRecep" class="warn">Quick Reception (2222)</button>
+      </div>
+    </section>
+
+    <!-- APP WORKSPACE -->
+    <section id="appView" class="hidden" style="display:grid;gap:12px;">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div class="tabs">
+            <button class="tab active" data-tab="bookings">Bookings &amp; Tokens</button>
+            <button class="tab" data-tab="doctors">Doctors</button>
+            <button class="tab" data-tab="opd">OPD Status</button>
+          </div>
+          <div class="row">
+            <span id="opdBadge" class="pill ok">OPD: OPEN</span>
+            <button id="btnReset" class="ghost">Reset Demo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: BOOKINGS -->
+      <section id="tab_bookings" class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+          <div>
+            <h3 style="margin:0;">Bookings &amp; Token Queue</h3>
+            <div id="todaySub" class="muted"></div>
+          </div>
+          <button id="btnAddSample" class="dark">+ Add Sample Booking</button>
+        </div>
+        <div id="waNotice" class="lock-note" style="margin-bottom:10px;">
+          Reception Staff ko sirf <b>Token No. + Time</b> save karne ki permission hai. <b>WhatsApp Dispatch</b> sirf Hospital Admin role mein active hai.
+        </div>
+        <div id="bookingList" style="display:grid;gap:10px;"></div>
+      </section>
+
+      <!-- TAB: DOCTORS -->
+      <section id="tab_doctors" class="card hidden">
+        <h3 style="margin:0 0 8px;">Partner Doctors</h3>
+        <div id="docAddRow" class="row" style="margin-bottom:10px;">
+          <input id="docName" placeholder="Doctor Name (e.g. Dr. Mishra)" />
+          <input id="docSpec" placeholder="Specialty (e.g. Ortho)" />
+          <input id="docFee" type="number" placeholder="Fee (₹)" style="width:100px;" />
+          <button id="btnAddDoc" class="ok">+ Add Doctor</button>
+        </div>
+        <div id="docList" class="grid"></div>
+      </section>
+
+      <!-- TAB: OPD STATUS -->
+      <section id="tab_opd" class="card hidden">
+        <h3 style="margin:0 0 6px;">OPD Status Reporting</h3>
+        <div id="opdDateLine" class="muted" style="margin-bottom:10px;"></div>
+        <div class="row">
+          <button class="ok" data-opd="OPEN">Set OPEN</button>
+          <button class="warn" data-opd="SLOT_FULL">Set SLOT_FULL</button>
+          <button class="red" data-opd="CLOSED">Set CLOSED</button>
+        </div>
+      </section>
+
+      <!-- AUDIT LOG -->
+      <section class="card">
+        <b>Activity Log</b>
+        <div id="logList" class="log" style="margin-top:6px;"></div>
+      </section>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const KEY = 'mo_doctor_hospital_final_v1';
+      const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      const COLORS = ['#0284c7','#7c3aed','#0d9488','#e11d48','#d97706','#2563eb'];
+      let mem = null;
+      const $ = id => document.getElementById(id);
+
+      const now = new Date();
+      const dateStr = `${now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})} (${DAYS[now.getDay()]})`;
+
+      function defState() {
+        return {
+          role: null,
+          opd: 'OPEN',
+          doctors: [
+            { id: 'd1', name: 'Dr. Das', spec: 'Skin Specialist', fee: 300, color: COLORS[0] },
+            { id: 'd2', name: 'Dr. Patel', spec: 'General Physician', fee: 250, color: COLORS[2] }
+          ],
+          bookings: [
+            { id: 'BK-101', patient: 'Monu', phone: '******3210', doctor: 'Dr. Das', clinic: 'Maa Budhi Medicos', fee: '₹300 + ₹49', date: dateStr, status: 'PAID_VERIFIED', token: '', time: '' },
+            { id: 'BK-102', patient: 'Rahul', phone: '******8841', doctor: 'Dr. Patel', clinic: 'Sarojini Health Care', fee: '₹250 + ₹49', date: dateStr, status: 'TOKEN_READY', token: '#08', time: '5:15 PM' }
+          ],
+          logs: [`[${dateStr}] Hospital Partner Panel ready.`]
+        };
+      }
+
+      function load() {
+        try {
+          const raw = window.localStorage.getItem(KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return mem || defState();
+      }
+      function save(s) {
+        mem = s;
+        try { window.localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) {}
+      }
+
+      let state = load();
+
+      function toast(msg) {
+        const el = $('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.display = 'block';
+      }
+      function log(msg) {
+        state.logs = [`[${new Date().toLocaleTimeString()} • ${state.role || 'guest'}] ${msg}`, ...state.logs].slice(0, 60);
+        save(state);
+      }
+
+      function login(role) {
+        state.role = role;
+        log(`Logged in as ${role}`);
+        save(state);
+        render();
+        toast(`Logged in: ${role === 'hospital_admin' ? 'Hospital Admin' : 'Reception Staff'}`);
+      }
+
+      $('btnLogin')?.addEventListener('click', () => {
+        const role = $('loginRole').value;
+        const pin = ($('loginPin').value || '').trim();
+        const expected = role === 'hospital_admin' ? '1111' : '2222';
+        if (pin === expected) login(role);
+        else toast(`Wrong PIN. Demo PIN: ${expected}`);
+      });
+      $('btnQuickAdmin')?.addEventListener('click', () => login('hospital_admin'));
+      $('btnQuickRecep')?.addEventListener('click', () => login('reception_staff'));
+      $('btnLogout')?.addEventListener('click', () => {
+        state.role = null;
+        save(state);
+        render();
+      });
+
+      document.querySelectorAll('.tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = btn.dataset.tab;
+          document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === btn));
+          ['bookings','doctors','opd'].forEach(k => $('tab_' + k)?.classList.toggle('hidden', k !== t));
+        });
+      });
+
+      $('btnAddSample')?.addEventListener('click', () => {
+        const id = 'BK-' + Math.floor(103 + Math.random() * 890);
+        state.bookings.unshift({ id, patient: 'Amit', phone: '******5420', doctor: state.doctors[0]?.name || 'Dr. Das', clinic: 'Maa Budhi Medicos', fee: '₹300 + ₹49', date: dateStr, status: 'PAID_VERIFIED', token: '', time: '' });
+        log(`Added booking ${id}`);
+        render();
+        toast(`Sample booking ${id} added.`);
+      });
+
+      $('btnAddDoc')?.addEventListener('click', () => {
+        if (state.role !== 'hospital_admin') return toast('Only Hospital Admin can add doctors.');
+        const name = ($('docName').value || '').trim();
+        if (!name) return toast('Enter doctor name.');
+        state.doctors.push({
+          id: 'd' + Date.now(),
+          name,
+          spec: ($('docSpec').value || 'General').trim(),
+          fee: Number($('docFee').value || 300),
+          color: COLORS[state.doctors.length % COLORS.length]
+        });
+        $('docName').value = ''; $('docSpec').value = ''; $('docFee').value = '';
+        log(`Added doctor: ${name}`);
+        render();
+        toast(`Doctor ${name} added.`);
+      });
+
+      document.querySelectorAll('[data-opd]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.opd = btn.dataset.opd;
+          log(`OPD status updated to ${state.opd}`);
+          render();
+          toast(`OPD set to ${state.opd}`);
+        });
+      });
+
+      $('btnReset')?.addEventListener('click', () => {
+        const keepRole = state.role;
+        state = defState();
+        state.role = keepRole;
+        save(state);
+        render();
+        toast('Demo reset.');
+      });
+
+      $('bookingList')?.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const act = btn.dataset.act;
+        const b = state.bookings.find(x => x.id === id);
+        if (!b) return;
+        if (act === 'save_token') {
+          const tok = ($('tok_' + id)?.value || '').trim() || '#12';
+          const tm = ($('tm_' + id)?.value || '').trim() || '5:30 PM';
+          b.token = tok; b.time = tm; b.status = 'TOKEN_READY';
+          log(`Saved ${tok} (${tm}) on ${id} -> TOKEN_READY`);
+          render();
+          toast(`Token ${tok} saved for ${b.patient}.`);
+        } else if (act === 'wa') {
+          if (state.role !== 'hospital_admin') return toast('WhatsApp dispatch requires Hospital Admin.');
+          b.status = 'DISPATCHED';
+          log(`WhatsApp slip marked DISPATCHED on ${id}`);
+          render();
+          toast(`WhatsApp slip dispatched for ${b.patient}.`);
+        }
+      });
+
+      function render() {
+        $('dateLine').textContent = dateStr;
+        $('todaySub').textContent = `Today: ${dateStr} • Masked phones for patient privacy`;
+        $('opdDateLine').textContent = `Reporting Date: ${dateStr}`;
+
+        const loggedIn = !!state.role;
+        $('loginView').classList.toggle('hidden', loggedIn);
+        $('appView').classList.toggle('hidden', !loggedIn);
+        $('btnLogout').classList.toggle('hidden', !loggedIn);
+        $('roleBadge').textContent = loggedIn ? (state.role === 'hospital_admin' ? 'Hospital Admin' : 'Reception Staff') : 'Not Logged In';
+
+        const opdCls = state.opd === 'OPEN' ? 'ok' : (state.opd === 'SLOT_FULL' ? 'warn' : 'red');
+        $('opdBadge').className = 'pill ' + opdCls;
+        $('opdBadge').textContent = 'OPD: ' + state.opd;
+
+        const isAdmin = state.role === 'hospital_admin';
+        $('waNotice').classList.toggle('hidden', isAdmin);
+        $('docAddRow').classList.toggle('hidden', !isAdmin);
+
+        $('bookingList').innerHTML = state.bookings.map(b => {
+          const pillCls = b.status === 'DISPATCHED' ? 'ok' : (b.status === 'TOKEN_READY' ? 'warn' : '');
+          return `<div class="booking">
+            <div class="row" style="justify-content:space-between;">
+              <div><b>${b.id} — ${b.patient}</b> (${b.phone}) • <span class="muted">${b.clinic} • ${b.doctor} • ${b.fee}</span></div>
+              <span class="pill ${pillCls}">${b.status}</span>
+            </div>
+            <div class="muted">${b.date} • Token: <b>${b.token || '-'}</b> • Time: <b>${b.time || '-'}</b></div>
+            <div class="row">
+              <input id="tok_${b.id}" placeholder="Token No. (e.g. #12)" value="${b.token}" style="width:130px;" />
+              <input id="tm_${b.id}" placeholder="Time (e.g. 5:30 PM)" value="${b.time}" style="width:130px;" />
+              <button class="warn" data-act="save_token" data-id="${b.id}">Save Token</button>
+              ${isAdmin ? `<button class="ok" data-act="wa" data-id="${b.id}">Send WhatsApp</button>` : ''}
+            </div>
+          </div>`;
+        }).join('');
+
+        $('docList').innerHTML = state.doctors.map(d => {
+          const initials = d.name.replace(/^Dr\.?\s*/i, '').slice(0, 2).toUpperCase() || 'DR';
+          return `<div class="doc-card">
+            <div class="avatar" style="background:${d.color}">${initials}</div>
+            <div>
+              <b>${d.name}</b><br/>
+              <span class="muted">${d.spec} • ₹${d.fee}</span>
+            </div>
+          </div>`;
+        }).join('');
+
+        $('logList').innerHTML = state.logs.map(x => `<div>${x}</div>`).join('');
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
