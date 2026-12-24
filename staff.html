@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mo Doctor — Ops, City & Beat Staff Panel</title>
+  <style>
+    :root{--sky:#0284c7;--indigo:#3730a3;--navy:#0f172a;--bg:#f8fafc;--card:#fff;--line:#cbd5e1;--muted:#475569;--ok:#16a34a}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--navy);padding:12px}
+    .wrap{max-width:960px;margin:0 auto;display:grid;gap:12px}
+    .hero{background:linear-gradient(135deg,var(--sky),var(--indigo));color:#fff;border-radius:16px;padding:16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    input,select,button{padding:8px 11px;border-radius:9px;border:1px solid var(--line);font-size:13px;font-family:inherit}
+    button{cursor:pointer;font-weight:700;border:0;background:var(--sky);color:#fff}
+    .ok{background:var(--ok)}.pill{padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#e2e8f0}
+    .muted{font-size:12px;color:var(--muted)}
+    .toast{background:#dcfce7;color:#15803d;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:700;display:none}
+    a.back{color:#fff;font-size:12px;text-decoration:none;background:rgba(255,255,255,.18);padding:6px 10px;border-radius:8px;font-weight:700}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <div style="font-size:11px;font-weight:700;opacity:.9;">MO DOCTOR • PANEL 2</div>
+        <h2 style="margin:3px 0 2px;">Ops, City Admin &amp; Beat Staff</h2>
+        <div id="dt" style="font-size:12px;opacity:.92;"></div>
+      </div>
+      <div class="row">
+        <a class="back" href="index.html">← All Panels</a>
+        <a class="back" href="admin.html">Super Admin</a>
+        <a class="back" href="hospital.html">Hospital Panel</a>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+        <div class="muted">Masked phone (<b>******3210</b>) • Final WhatsApp dispatch sirf Super Admin ke paas locked hai.</div>
+        <div class="row">
+          <select id="roleSel">
+            <option value="call_exec_1">Call Exec 1</option>
+            <option value="call_exec_2">Call Exec 2</option>
+            <option value="payment_verifier">Payment Verifier</option>
+            <option value="staff_manager">Staff Manager</option>
+            <option value="city_admin">City Admin</option>
+            <option value="beat_staff">Beat Staff</option>
+          </select>
+          <select id="citySel">
+            <option value="ALL">All Cities</option>
+            <option value="Angul">Angul</option>
+            <option value="Cuttack">Cuttack</option>
+            <option value="Bhubaneswar">Bhubaneswar</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <input id="pName" placeholder="Patient Name (e.g. Monu)" />
+        <select id="pCity">
+          <option value="Angul">Angul</option>
+          <option value="Cuttack">Cuttack</option>
+          <option value="Bhubaneswar">Bhubaneswar</option>
+        </select>
+        <button id="btnAdd">+ Quick Inquiry</button>
+      </div>
+      <div id="queue" style="display:grid;gap:8px;"></div>
+    </section>
+  </div>
+
+  <script>
+    (function(){
+      const KEY='md_shared_3panel_v1';
+      const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      const d=new Date(), dateStr=`${d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})} (${DAYS[d.getDay()]})`;
+      const $=id=>document.getElementById(id);
+      let mem=null;
+      $('dt').textContent=dateStr;
+
+      function def(){
+        return {
+          upi:'modoctor@okaxis',
+          controls:{call_exec_1:true,call_exec_2:true,payment_verifier:true,staff_manager:true,city_admin:true,beat_staff:true,hospital_desk:true},
+          bookings:[
+            {id:'BK-101',patient:'Monu',phone:'******3210',city:'Angul',clinic:'Maa Budhi Medicos',doctor:'Dr. Das',fee:'₹300 + ₹49',status:'PENDING_PAYMENT',token:'',time:''},
+            {id:'BK-102',patient:'Rahul',phone:'******8841',city:'Angul',clinic:'Sarojini Health Care',doctor:'Dr. Patel',fee:'₹250 + ₹49',status:'TOKEN_READY',token:'#08',time:'5:15 PM'}
+          ],
+          logs:[`[${dateStr}] Staff Panel initialized.`]
+        };
+      }
+      function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);}catch(_){}return mem||def();}
+      function save(s){mem=s;try{localStorage.setItem(KEY,JSON.stringify(s));}catch(_){}}
+      let db=load();
+
+      function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';}
+      function log(t){db.logs=[`[${new Date().toLocaleTimeString()}] [${$('roleSel').value}] ${t}`,...db.logs].slice(0,80);save(db);}
+
+      $('btnAdd').addEventListener('click',()=>{
+        const name=($('pName').value||'Patient').trim(), city=$('pCity').value;
+        const id='BK-'+Math.floor(103+Math.random()*890);
+        db.bookings.unshift({id,patient:name,phone:'******3210',city,clinic:'Maa Budhi Medicos',doctor:'Dr. Das',fee:'₹300 + ₹49',status:'PENDING_PAYMENT',token:'',time:''});
+        log(`Inquiry added: ${name} (${city})`);toast(`Inquiry ${id} added.`);$('pName').value='';render();
+      });
+
+      $('queue').addEventListener('click',e=>{
+        const btn=e.target.closest('button[data-id]');if(!btn)return;
+        const b=db.bookings.find(x=>x.id===btn.dataset.id);if(!b)return;
+        b.status='PAID_VERIFIED';log(`1-Touch Verified ${b.id}`);toast(`Payment verified for ${b.id}`);render();
+      });
+
+      $('roleSel').addEventListener('change',render);
+      $('citySel').addEventListener('change',render);
+
+      function render(){
+        const role=$('roleSel').value, cf=$('citySel').value;
+        const canVerify=(role==='payment_verifier'||role==='city_admin');
+        const rows=db.bookings.filter(b=>cf==='ALL'||b.city===cf);
+        $('queue').innerHTML=rows.map(b=>`
+          <div style="border:1px solid var(--line);border-radius:10px;padding:10px;background:#f8fafc;">
+            <div class="row" style="justify-content:space-between;">
+              <div><b>${b.id} — ${b.patient}</b> (${b.phone}) • <span class="muted">${b.city} • ${b.clinic} • ${b.doctor} • ${b.fee}</span></div>
+              <span class="pill">${b.status}</span>
+            </div>
+            <div class="muted" style="margin-top:4px;">Token: <b>${b.token||'-'}</b> | Time: <b>${b.time||'-'}</b></div>
+            ${canVerify && b.status==='PENDING_PAYMENT'?`<div style="margin-top:8px;"><button class="ok" data-id="${b.id}">1-Touch Verify Payment</button></div>`:''}
+          </div>`).join('') || '<div class="muted">No bookings in this city.</div>';
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>
