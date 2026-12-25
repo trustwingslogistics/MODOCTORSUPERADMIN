@@ -458,7 +458,7 @@
 
 <script>
   // PASTE YOUR FIREBASE REALTIME DATABASE URL BELOW FOR LIVE SYNC:
-  const FIREBASE_DB_URL = "";
+  const FIREBASE_DB_URL = "https://mo-doctor-online-default-rtdb.firebaseio.com";
   const FB = FIREBASE_DB_URL.trim().replace(/\/$/, "");
   const isLive = FB.startsWith("http");
   if (isLive) document.getElementById("modePill").textContent = "LIVE";
