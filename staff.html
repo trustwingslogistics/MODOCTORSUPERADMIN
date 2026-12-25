@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mo Doctor - Staff App</title>
+  <style>
+    :root { --sky: #0284c7; --rain: #0369a1; --bg: #f0f9ff; --card: #fff; --text: #0f172a; --muted: #64748b; --wa: #25D366; --border: #bae6fd; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #dbeafe; color: var(--text); display: flex; justify-content: center; }
+    .app-shell { width: 100%; max-width: 480px; min-height: 100vh; background: var(--bg); padding-bottom: 30px; box-shadow: 0 0 24px rgba(2,132,199,0.18); }
+    header { background: linear-gradient(135deg, var(--sky), var(--rain)); color: #fff; padding: 14px 16px; position: sticky; top: 0; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 16.5px; }
+    .container { padding: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    label { display: block; font-size: 10.5px; font-weight: 700; color: var(--muted); margin: 8px 0 3px; text-transform: uppercase; }
+    input, select { width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-size: 14px; background: #fff; }
+    .row { display: flex; gap: 8px; }
+    .row > div { flex: 1; }
+    .btn { width: 100%; margin-top: 12px; padding: 12px; border: none; border-radius: 10px; background: var(--sky); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .btn-wa { background: var(--wa); }
+    .btn-out { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: #fff; padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .info-grid { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 8px 10px; font-size: 12.5px; line-height: 1.55; margin: 6px 0; }
+    .bill-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 9px; padding: 8px 10px; font-size: 12px; margin: 8px 0; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 10px; font-weight: 800; color: #fff; background: #8b5cf6; }
+    .b-tok { background: #0ea5e9; }
+    .hidden { display: none !important; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 99px; font-size: 12px; display: none; z-index: 50; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <div id="loginView" class="container" style="margin-top:50px;">
+    <div class="card" style="padding:20px 16px;">
+      <h1 style="margin:0 0 4px;color:var(--rain);font-size:20px;text-align:center;">🧑‍💼 Mo Doctor – Staff Login</h1>
+      <p style="font-size:12px;color:var(--muted);text-align:center;margin-bottom:14px;">Mobile No. + 4-Digit PIN Access</p>
+      <label>Registered Mobile No.</label>
+      <input id="sMobile" type="tel" maxlength="10" placeholder="10-digit mobile number" style="text-align:center;" />
+      <label>4-Digit PIN</label>
+      <input id="sPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" style="text-align:center;font-size:18px;letter-spacing:5px;" />
+      <button class="btn" onclick="staffLogin()">Sign In</button>
+      <div id="lockMsg" style="font-size:12px;color:#ef4444;text-align:center;margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <div id="workView" class="hidden">
+    <header>
+      <div>
+        <h1 id="hdrName">Staff Panel</h1>
+        <div id="hdrMeta" style="font-size:11px;opacity:0.9;">City • Beat</div>
+      </div>
+      <button class="btn-out" onclick="logout()">Logout</button>
+    </header>
+    <div class="container"><div id="staffListEl"></div></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  // PASTE SAME FIREBASE URL AS ADMIN & HOSPITAL PANEL:
+  const FIREBASE_DB_URL = "";
+  const FB = FIREBASE_DB_URL.trim().replace(/\/$/, "");
+  const isLive = FB.startsWith("http");
+
+  async function dbSet(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+    if (!isLive) return;
+    try { await fetch(`${FB}/${key}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(val) }); }
+    catch (e) { console.error(e); }
+  }
+  async function dbGet(key, fallback) {
+    if (isLive) {
+      try {
+        const res = await fetch(`${FB}/${key}.json`);
+        if (res.ok) { const d = await res.json(); if (d !== null && d !== undefined) { localStorage.setItem(key, JSON.stringify(d)); return d; } }
+      } catch (e) { console.error(e); }
+    }
+    const local = localStorage.getItem(key);
+    return local ? JSON.parse(local) : fallback;
+  }
+
+  let ctrl = { s_phone: true, s_address: true, s_problem: true, s_bill: true, s_paidOnly: true };
+  let staffList = [], requests = [], activeStaff = null, attempts = 0, lockUntil = 0;
+
+  function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.style.display = "block"; setTimeout(() => t.style.display = "none", 2600); }
+  function defaultStaff() {
+    const out = [];
+    ["Angul", "Cuttack", "Bhubaneswar"].forEach((city, ci) => {
+      for (let i = 1; i <= 10; i++) {
+        out.push({ id: `s_${city.toLowerCase()}_${i}`, city, name: `${city.slice(0,3)} Staff ${i}`, phone: `90000${ci}${String(i).padStart(4,'0')}`, beat: `Beat ${i}`, pin: String(1000 + ci * 100 + i) });
+      }
+    });
+    return out;
+  }
+
+  async function loadData() {
+    ctrl = { ...ctrl, ...(await dbGet("md_visibility_ctrl", ctrl)) };
+    staffList = await dbGet("md_staff_master", defaultStaff());
+    requests = await dbGet("md_reqs_master", []);
+  }
+
+  async function staffLogin() {
+    if (Date.now() < lockUntil) return lockMsg.textContent = `Locked! Try again in ${Math.ceil((lockUntil - Date.now()) / 1000)}s.`;
+    await loadData();
+    const mob = sMobile.value.trim().replace(/\D/g, "").slice(-10);
+    const pin = sPin.value.trim();
+    const s = staffList.find(x => String(x.phone || "").replace(/\D/g, "").slice(-10) === mob && String(x.pin) === pin);
+    if (s) {
+      attempts = 0; lockMsg.textContent = ""; activeStaff = s;
+      loginView.classList.add("hidden"); workView.classList.remove("hidden");
+      hdrName.textContent = `👋 ${s.name}`; hdrMeta.textContent = `📍 ${s.city} • ${s.beat}`;
+      renderList();
+    } else {
+      attempts++;
+      if (attempts >= 3) { lockUntil = Date.now() + 5 * 60 * 1000; lockMsg.textContent = "3 failed attempts! Locked for 5 minutes."; }
+      else toast(`Wrong Mobile/PIN (${3 - attempts} tries left)`);
+    }
+  }
+
+  function logout() { activeStaff = null; sMobile.value = ""; sPin.value = ""; workView.classList.add("hidden"); loginView.classList.remove("hidden"); }
+
+  async function saveAndSend(id) {
+    const r = requests.find(x => x.id === id); if (!r) return;
+    const tok = document.getElementById("tok_" + id).value.trim();
+    const tim = document.getElementById("tim_" + id).value.trim();
+    const note = document.getElementById("not_" + id).value.trim();
+    if (!tok || !tim) return toast("Enter both Token No. and Time");
+    r.tokenNo = tok; r.apptTime = tim; r.note = note; r.updatedBy = activeStaff.name; r.status = "updated";
+    await dbSet("md_reqs_master", requests);
+    const feeText = r.payMode === "platform"
+      ? `• Platform Fee: ₹${r.platFee}\n• GST (${r.gstPct}%): ₹${r.gstAmt}\n• *Paid Now: ₹${r.totalFee}*\n• Note: Pay Doctor Fee (₹${r.docFee}) directly at Hospital.`
+      : `• Doctor Fee: ₹${r.docFee}\n• Platform Fee: ₹${r.platFee}\n• GST (${r.gstPct}%): ₹${r.gstAmt}\n• *Total Paid: ₹${r.totalFee}*`;
+    const msg = `Hello ${r.name},\n\nYour *Mo Doctor* (${r.city}) appointment is CONFIRMED\n${r.hospital}\nDoctor: ${r.doctor || "-"}\nDate: ${r.date}\n*Token No.: ${r.tokenNo}*\n*Time: ${r.apptTime}*\n\n*Invoice (${r.invNo})*\n${feeText}\n${note ? `\nNote: ${note}\n` : ""}\nPlease arrive 15 minutes early.\n*Team Mo Doctor* (modoctor.online)`;
+    window.open(`https://wa.me/91${r.phone.replace(/\D/g, "").slice(-10)}?text=${encodeURIComponent(msg)}`, "_blank");
+    toast("Token synced & invoice opened in WhatsApp");
+    renderList();
+  }
+
+  function renderList() {
+    const items = requests.filter(r =>
+      (r.city || "Angul") === activeStaff.city &&
+      r.beat === activeStaff.beat &&
+      (ctrl.s_paidOnly ? (r.status === "paid" || r.status === "updated") : r.status !== "booked")
+    );
+    staffListEl.innerHTML = items.length ? items.map(r => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>${r.name} (${r.age}y)</strong>
+          <span class="badge ${r.status === 'updated' ? 'b-tok' : ''}">${r.status === 'updated' ? 'TOKEN READY' : 'ASSIGNED'}</span>
+        </div>
+        <div class="info-grid">
+          <b>🏥</b> ${r.hospital} • <b>📅</b> ${r.date} (${r.prefTime})
+          <br><b>👨‍⚕️ Doctor:</b> ${r.doctor || "-"}
+          ${ctrl.s_problem ? `<br><b>🩺 Symptoms:</b> ${r.problem}` : ""}
+          ${ctrl.s_phone ? `<br><b>📞 Mobile:</b> <a href="tel:${r.phone}" style="color:var(--sky);font-weight:700;">${r.phone}</a>` : ""}
+          ${ctrl.s_address ? `<br><b>📍 Address:</b> ${r.address}` : ""}
+        </div>
+        ${ctrl.s_bill ? `<div class="bill-box"><b>🧾 ${r.invNo} (${r.payMode === 'platform' ? 'PLAT ONLY' : 'FULL FEE'}):</b> Payable <b>₹${r.totalFee}</b> ${r.payMode === 'platform' ? `(Dr ₹${r.docFee} Direct)` : ''}</div>` : ""}
+        <div class="row">
+          <div><label>Token No. *</label><input id="tok_${r.id}" value="${r.tokenNo||""}" placeholder="14" /></div>
+          <div><label>Exact Time *</label><input id="tim_${r.id}" value="${r.apptTime||""}" placeholder="11:30 AM" /></div>
+        </div>
+        <label>Note (Optional)</label><input id="not_${r.id}" value="${r.note||""}" placeholder="Arrive 15 min early" />
+        <button class="btn btn-wa" onclick="saveAndSend('${r.id}')">📲 Save Token & Send Bill on WA</button>
+      </div>`).join("") : `<div class="card" style="text-align:center;color:var(--muted);padding:26px 12px;">No pending bookings for ${activeStaff.city} (${activeStaff.beat}).</div>`;
+  }
+
+  loadData();
+</script>
+</body>
+</html>

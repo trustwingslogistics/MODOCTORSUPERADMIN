@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mo Doctor - Hospital Panel</title>
+  <style>
+    :root {
+      --sky: #0284c7; --rain: #0369a1; --sky-light: #e0f2fe; --bg: #f0f9ff;
+      --card: #fff; --text: #0f172a; --muted: #64748b;
+      --green: #16a34a; --danger: #ef4444; --border: #bae6fd; --purple: #7c3aed;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: #dbeafe; color: var(--text); display: flex; justify-content: center; }
+    .app-shell { width: 100%; max-width: 480px; min-height: 100vh; background: var(--bg); padding-bottom: 80px; box-shadow: 0 0 24px rgba(2,132,199,0.18); }
+    header { background: linear-gradient(135deg, var(--sky), var(--rain)); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 16px; font-weight: 800; }
+    .sub-hdr { font-size: 11px; opacity: 0.9; margin-top: 2px; }
+    .sync-pill { font-size: 9.5px; font-weight: 800; padding: 3px 7px; border-radius: 99px; background: rgba(255,255,255,0.22); }
+    .container { padding: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(15,23,42,0.04); }
+    .card h2 { margin: 0 0 8px; font-size: 15px; color: var(--rain); }
+    label { display: block; font-size: 10.5px; font-weight: 700; color: var(--muted); margin: 8px 0 3px; text-transform: uppercase; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; background: #fff; color: var(--text); outline: none; }
+    textarea { resize: vertical; min-height: 46px; }
+    .row { display: flex; gap: 8px; }
+    .row > div { flex: 1; }
+    .btn { width: 100%; margin-top: 12px; padding: 11px; border: none; border-radius: 10px; background: linear-gradient(135deg, var(--sky), var(--rain)); color: #fff; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+    .btn-green { background: var(--green); }
+    .btn-del { background: var(--danger); margin-top: 6px; padding: 7px 10px; font-size: 11.5px; width: auto; }
+    .btn-out { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.45); color: #fff; padding: 4px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .info-grid { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 9px 10px; font-size: 12.5px; line-height: 1.55; margin: 6px 0; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 10px; font-weight: 800; color: #fff; background: var(--sky); }
+    .b-tok { background: var(--green); }
+    .b-app { background: var(--purple); }
+    .b-counter { background: #d97706; }
+    .notice { background: #fef3c7; border: 1px solid #fde68a; color: #92400e; padding: 8px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; margin-top: 8px; }
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #fff; border-top: 1px solid var(--border); display: flex; z-index: 30; }
+    .nav-btn { flex: 1; padding: 9px 4px; border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .nav-btn.active { color: var(--sky); }
+    .hidden { display: none !important; }
+    .toast { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 99px; font-size: 12px; display: none; z-index: 50; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <div id="loginView" class="container" style="margin-top:46px;">
+    <div class="card" style="padding:22px 16px;">
+      <h1 style="margin:0 0 4px;color:var(--rain);font-size:21px;text-align:center;">🏥 Mo Doctor – Hospital Panel</h1>
+      <p style="font-size:12px;color:var(--muted);text-align:center;margin-bottom:14px;">Mobile No. + 4-Digit PIN Login</p>
+      <label>1. Select City</label>
+      <select id="hCity" onchange="filterHospByCity()"></select>
+      <label>2. Select Hospital / Clinic</label>
+      <select id="hSelect"></select>
+      <label>3. Registered Mobile / WhatsApp No.</label>
+      <input id="hPhone" type="tel" maxlength="10" placeholder="10-digit hospital number" style="text-align:center;" />
+      <label>4. 4-Digit PIN</label>
+      <input id="hPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" style="text-align:center;font-size:18px;letter-spacing:4px;" />
+      <button class="btn" onclick="hospLogin()">Open Hospital Panel</button>
+      <div id="hLockMsg" style="font-size:12px;color:var(--danger);text-align:center;margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <div id="workView" class="hidden">
+    <header>
+      <div>
+        <h1 id="hdrName">Hospital Panel</h1>
+        <div id="hdrMeta" class="sub-hdr">City</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span class="sync-pill" id="modePill">LOCAL</span>
+        <button class="btn-out" onclick="refreshAll()">🔄 Sync</button>
+        <button class="btn-out" onclick="logout()">Exit</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <div id="tabTokens"><div id="hospListEl"></div></div>
+      <div id="tabDoctors" class="hidden">
+        <div class="card">
+          <h2>➕ Add New Doctor</h2>
+          <label>Doctor Name *</label><input id="dName" placeholder="e.g. Dr. Rajesh Mohanty" />
+          <label>Qualification *</label><input id="dQual" placeholder="e.g. MBBS, MD (Medicine)" />
+          <label>Treated Conditions / Diseases *</label><textarea id="dDiseases" placeholder="e.g. Fever, Diabetes, BP, Chest Pain"></textarea>
+          <label>Sitting Days & Timings *</label><input id="dTimings" placeholder="e.g. Mon–Sat: 10:00 AM – 2:00 PM" />
+          <div class="row">
+            <div><label>Consultation Fee (₹) *</label><input id="dFee" type="number" placeholder="500" /></div>
+            <div><label>Doctor WhatsApp</label><input id="dPhone" type="tel" maxlength="10" placeholder="10-digit" /></div>
+          </div>
+          <label>Payment Mode *</label>
+          <select id="dPayMode">
+            <option value="app">Payment from App</option>
+            <option value="counter">Payment at Counter</option>
+          </select>
+          <div class="notice">View/Add only: Hospitals cannot send direct payment requests to patients.</div>
+          <button class="btn btn-green" onclick="addDoctor()">Save Doctor to Directory</button>
+        </div>
+        <div class="card"><h2>👨‍⚕️ Added Doctors</h2><div id="docListEl"></div></div>
+      </div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" onclick="switchTab('tabTokens', this)"><span>🎫</span><span>Token Desk</span></button>
+      <button class="nav-btn" onclick="switchTab('tabDoctors', this)"><span>👨‍⚕️</span><span>Doctors</span></button>
+    </nav>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  // PASTE SAME FIREBASE URL AS ADMIN & STAFF APP:
+  const FIREBASE_DB_URL = "";
+  const FB = FIREBASE_DB_URL.trim().replace(/\/$/, "");
+  const isLive = FB.startsWith("http");
+  if (isLive) document.getElementById("modePill").textContent = "LIVE";
+
+  async function dbSet(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+    if (!isLive) return;
+    try { await fetch(`${FB}/${key}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(val) }); }
+    catch (e) { console.error(e); }
+  }
+  async function dbGet(key, fallback) {
+    if (isLive) {
+      try {
+        const res = await fetch(`${FB}/${key}.json`);
+        if (res.ok) { const d = await res.json(); if (d !== null && d !== undefined) { localStorage.setItem(key, JSON.stringify(d)); return d; } }
+      } catch (e) { console.error(e); }
+    }
+    const local = localStorage.getItem(key);
+    return local ? JSON.parse(local) : fallback;
+  }
+
+  let cities = ["Angul", "Cuttack", "Bhubaneswar"];
+  let hospitals = [], doctors = [], requests = [], activeHosp = null;
+  let hAttempts = 0, hLockUntil = 0;
+  let ctrl = { h_age: true, h_phone: false, h_problem: true, h_address: false, h_time: true, h_feeNote: true };
+
+  function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.style.display = "block"; setTimeout(() => t.style.display = "none", 2600); }
+  function defaultHospitals() {
+    return [
+      { id: "h1", name: "Medi Care Hospital", city: "Angul", phone: "9777944686", pin: "1234", beat: "Beat 1", feeMode: "full", addr: "Hemsharpada Chowk" },
+      { id: "h2", name: "City Care Clinic", city: "Angul", phone: "9876543210", pin: "1234", beat: "Beat 2", feeMode: "platform", addr: "Kumand" },
+      { id: "h3", name: "Medi Care Cuttack", city: "Cuttack", phone: "9876543210", pin: "1234", beat: "Beat 1", feeMode: "full", addr: "Badambadi" },
+      { id: "h4", name: "BBSR City Hospital", city: "Bhubaneswar", phone: "9123456780", pin: "1234", beat: "Beat 1", feeMode: "platform", addr: "Master Canteen" }
+    ];
+  }
+
+  async function loadData() {
+    cities = await dbGet("md_cities_master", cities);
+    hospitals = await dbGet("md_hosp_master", defaultHospitals());
+    doctors = await dbGet("md_doc_master", []);
+    requests = await dbGet("md_reqs_master", []);
+    ctrl = { ...ctrl, ...(await dbGet("md_visibility_ctrl", ctrl)) };
+    hCity.innerHTML = cities.map(c => `<option value="${c}">📍 ${c}</option>`).join("");
+    filterHospByCity();
+  }
+  function filterHospByCity() {
+    const list = hospitals.filter(h => (h.city || "Angul") === hCity.value);
+    hSelect.innerHTML = list.length ? list.map(h => `<option value="${h.id}">${h.name}</option>`).join("") : `<option value="">No hospital in this city</option>`;
+  }
+
+  async function hospLogin() {
+    if (Date.now() < hLockUntil) {
+      const left = Math.ceil((hLockUntil - Date.now()) / 1000);
+      hLockMsg.textContent = `Locked! Try again in ${left}s`;
+      return toast(`Locked! ${left}s left`);
+    }
+    await loadData();
+    const h = hospitals.find(x => x.id === hSelect.value);
+    const phone = hPhone.value.trim().replace(/\D/g, "").slice(-10);
+    const pin = hPin.value.trim();
+    if (!h) return toast("Select a hospital");
+    if (String(h.phone || "").replace(/\D/g, "").slice(-10) === phone && String(h.pin || "1234") === pin) {
+      hAttempts = 0; hLockMsg.textContent = ""; activeHosp = h;
+      loginView.classList.add("hidden"); workView.classList.remove("hidden");
+      hdrName.textContent = `🏥 ${h.name}`; hdrMeta.textContent = `📍 ${h.city}`;
+      renderTokens(); renderDoctors();
+    } else {
+      hAttempts++;
+      if (hAttempts >= 3) { hLockUntil = Date.now() + 5 * 60 * 1000; hLockMsg.textContent = "3 failed attempts! Locked for 5 minutes."; }
+      else { hLockMsg.textContent = `Wrong Mobile/PIN (${3 - hAttempts} tries left)`; toast(`Wrong Mobile/PIN`); }
+    }
+  }
+
+  async function refreshAll() { requests = await dbGet("md_reqs_master", []); doctors = await dbGet("md_doc_master", []); renderTokens(); renderDoctors(); toast("Synced!"); }
+  function logout() { activeHosp = null; hPhone.value = ""; hPin.value = ""; workView.classList.add("hidden"); loginView.classList.remove("hidden"); }
+  function switchTab(id, btn) {
+    ["tabTokens", "tabDoctors"].forEach(t => document.getElementById(t).classList.toggle("hidden", t !== id));
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    if (id === "tabTokens") renderTokens(); if (id === "tabDoctors") renderDoctors();
+  }
+
+  async function saveToken(id) {
+    const r = requests.find(x => x.id === id); if (!r) return;
+    const tok = document.getElementById("tok_" + id).value.trim();
+    const tim = document.getElementById("tim_" + id).value.trim();
+    const note = document.getElementById("not_" + id).value.trim();
+    if (!tok || !tim) return toast("Enter both Token No. and Time");
+    r.tokenNo = tok; r.apptTime = tim; r.note = note; r.updatedBy = `${activeHosp.name} (Hospital)`; r.status = "updated";
+    await dbSet("md_reqs_master", requests);
+    toast(`Token #${tok} synced to Admin Panel!`); renderTokens();
+  }
+
+  function renderTokens() {
+    const items = requests.filter(r =>
+      (r.city || "Angul") === activeHosp.city &&
+      r.hospital.toLowerCase() === activeHosp.name.toLowerCase() &&
+      r.assignedTo === "hospital" && r.status !== "booked"
+    );
+    hospListEl.innerHTML = items.length ? items.map(r => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>${r.name}${ctrl.h_age ? ` (${r.age}y)` : ""}</strong>
+          <span class="badge ${r.status === 'updated' ? 'b-tok' : ''}">${r.status === 'updated' ? 'TOKEN SENT' : 'NEW REQUEST'}</span>
+        </div>
+        <div class="info-grid">
+          <b>Doctor:</b> ${r.doctor || "-"}
+          ${ctrl.h_time ? `<br><b>Date:</b> ${r.date} (${r.prefTime})` : ""}
+          ${ctrl.h_problem ? `<br><b>Symptoms:</b> ${r.problem}` : ""}
+          ${ctrl.h_phone ? `<br><b>Mobile:</b> ${r.phone}` : ""}
+          ${ctrl.h_address ? `<br><b>Address:</b> ${r.address}` : ""}
+          ${ctrl.h_feeNote ? `<br><b>Fee Mode:</b> ${r.payMode === 'platform' ? `Counter (₹${r.docFee})` : 'Payment from App'}` : ""}
+        </div>
+        <div class="row">
+          <div><label>Token No. *</label><input id="tok_${r.id}" value="${r.tokenNo || ""}" placeholder="14" /></div>
+          <div><label>Exact Time *</label><input id="tim_${r.id}" value="${r.apptTime || ""}" placeholder="11:30 AM" /></div>
+        </div>
+        <label>Note (Optional)</label><input id="not_${r.id}" value="${r.note || ""}" placeholder="Arrive 15 min early" />
+        <button class="btn btn-green" onclick="saveToken('${r.id}')">Save Token & Send to Admin</button>
+      </div>`).join("") : `<div class="card" style="text-align:center;color:var(--muted);padding:26px 12px;">No pending requests for ${activeHosp.name}.</div>`;
+  }
+
+  async function addDoctor() {
+    const name = dName.value.trim(), qual = dQual.value.trim(), diseases = dDiseases.value.trim(), timings = dTimings.value.trim();
+    const fee = Number(dFee.value) || 0, phone = dPhone.value.trim() || activeHosp.phone || "", payMode = dPayMode.value;
+    if (!name || !qual || !diseases || !timings || !fee) return toast("Please fill all required fields");
+    doctors.unshift({ id: "d_" + Date.now(), city: activeHosp.city, name, spec: qual, qualification: qual, diseases, timings, hospitals: [activeHosp.name], hospital: activeHosp.name, phone, fee, payMode });
+    await dbSet("md_doc_master", doctors);
+    ["dName","dQual","dDiseases","dTimings","dFee","dPhone"].forEach(id => document.getElementById(id).value = "");
+    toast(`${name} added & synced to Admin!`); renderDoctors();
+  }
+  async function delDoctor(id) { if (!confirm("Remove this doctor?")) return; doctors = doctors.filter(d => d.id !== id); await dbSet("md_doc_master", doctors); renderDoctors(); }
+  function renderDoctors() {
+    const list = doctors.filter(d => {
+      const hArr = Array.isArray(d.hospitals) ? d.hospitals : (d.hospital ? d.hospital.split(",").map(s => s.trim()) : []);
+      return (d.city || "Angul") === activeHosp.city && hArr.some(hn => hn.toLowerCase() === activeHosp.name.toLowerCase());
+    });
+    docListEl.innerHTML = list.length ? list.map(d => `
+      <div class="info-grid" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="font-size:13.5px;">${d.name}</strong>
+          <span class="badge ${d.payMode === 'counter' ? 'b-counter' : 'b-app'}">${d.payMode === 'counter' ? 'Payment at Counter' : 'Payment from App'}</span>
+        </div>
+        <div><b>Qualification:</b> ${d.qualification || d.spec || "-"}</div>
+        ${d.diseases ? `<div><b>Treats:</b> ${d.diseases}</div>` : ""}
+        ${d.timings ? `<div><b>Timings:</b> ${d.timings}</div>` : ""}
+        <div><b>Consultation Fee:</b> ₹${d.fee || 0}</div>
+        <button class="btn btn-del" onclick="delDoctor('${d.id}')">Remove</button>
+      </div>`).join("") : `<div style="font-size:12px;color:var(--muted);text-align:center;padding:12px 0;">No doctors added yet.</div>`;
+  }
+
+  loadData();
+</script>
+</body>
+</html>

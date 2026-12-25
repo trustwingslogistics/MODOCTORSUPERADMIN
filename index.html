@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mo Doctor - Admin & Sub-Admin App</title>
+  <style>
+    :root {
+      --sky: #0284c7; --rain: #0369a1; --sky-light: #e0f2fe; --bg: #f0f9ff;
+      --card: #fff; --text: #0f172a; --muted: #64748b;
+      --pending: #f59e0b; --paid: #8b5cf6; --updated: #0ea5e9; --booked: #16a34a;
+      --wa: #25D366; --danger: #ef4444; --border: #bae6fd;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: #dbeafe; color: var(--text); display: flex; justify-content: center; }
+    .app-shell { width: 100%; max-width: 480px; min-height: 100vh; background: var(--bg); padding-bottom: 84px; box-shadow: 0 0 24px rgba(2,132,199,0.18); }
+    header { background: linear-gradient(135deg, var(--sky), var(--rain)); color: #fff; padding: 12px 14px; position: sticky; top: 0; z-index: 20; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+    .brand-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    header h1 { margin: 0; font-size: 16.5px; font-weight: 800; }
+    .pill-top { font-size: 9.5px; font-weight: 700; padding: 3px 7px; border-radius: 99px; background: rgba(255,255,255,0.22); white-space: nowrap; }
+    .role-badge { font-size: 9.5px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: #fef08a; color: #854d0e; white-space: nowrap; }
+    .city-bar { display: flex; gap: 6px; margin-top: 9px; overflow-x: auto; padding-bottom: 2px; }
+    .city-btn { padding: 5px 11px; border-radius: 99px; border: 1.5px solid rgba(255,255,255,0.5); background: rgba(255,255,255,0.15); color: #fff; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .city-btn.active { background: #fff; color: var(--rain); border-color: #fff; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px 12px 2px; }
+    .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 7px 4px; text-align: center; }
+    .stat-num { font-size: 16px; font-weight: 800; }
+    .stat-lbl { font-size: 9px; font-weight: 700; color: var(--muted); }
+    .container { padding: 10px 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(15,23,42,0.04); }
+    .card h2 { margin: 0 0 8px; font-size: 14.5px; color: var(--rain); }
+    label { display: block; font-size: 10.5px; font-weight: 700; color: var(--muted); margin: 8px 0 3px; text-transform: uppercase; }
+    input, select, textarea { width: 100%; padding: 9px 11px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-size: 13.5px; background: #fff; color: var(--text); outline: none; }
+    textarea { resize: vertical; min-height: 44px; }
+    .row { display: flex; gap: 8px; }
+    .row > div { flex: 1; }
+    .route-box { display: flex; gap: 8px; margin-top: 6px; }
+    .route-opt { flex: 1; border: 2px solid #cbd5e1; border-radius: 10px; padding: 8px 6px; text-align: center; cursor: pointer; font-size: 11.5px; font-weight: 700; color: var(--muted); background: #f8fafc; }
+    .route-opt.active-hosp { border-color: var(--sky); background: var(--sky-light); color: var(--rain); }
+    .route-opt.active-staff { border-color: var(--paid); background: #f3e8ff; color: #6b21a8; }
+    .route-opt.active-fee { border-color: var(--booked); background: #dcfce7; color: #166534; }
+    .btn { width: 100%; margin-top: 10px; padding: 11px; border: none; border-radius: 10px; background: linear-gradient(135deg, var(--sky), var(--rain)); color: #fff; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+    .btn-wa { background: var(--wa); color: #fff; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border: none; border-radius: 8px; font-weight: 700; font-size: 11px; padding: 7px 9px; cursor: pointer; }
+    .btn-sky { background: var(--sky); }
+    .btn-green { background: var(--booked); }
+    .btn-purple { background: var(--paid); }
+    .btn-del { background: var(--danger); }
+    .btn-sm { padding: 7px 9px; font-size: 11px; margin-top: 0; width: auto; border-radius: 8px; }
+    .btn-row { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+    .badge { display: inline-block; padding: 3px 7px; border-radius: 99px; font-size: 9.5px; font-weight: 800; color: #fff; }
+    .b-hosp { background: #0284c7; }
+    .b-paid { background: var(--paid); }
+    .b-updated { background: var(--updated); }
+    .b-booked { background: var(--booked); }
+    .b-mode { background: #d97706; }
+    .info-grid { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 8px 10px; font-size: 12px; line-height: 1.5; margin: 6px 0; }
+    .bill-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 9px; padding: 8px 10px; font-size: 12px; line-height: 1.5; margin-top: 6px; }
+    .token-box { background: var(--sky-light); border-left: 4px solid var(--sky); padding: 7px 10px; border-radius: 7px; margin-top: 6px; font-size: 12px; }
+    .filter-bar { display: flex; gap: 6px; margin-bottom: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .pill { padding: 5px 11px; border-radius: 99px; border: 1px solid var(--border); background: #fff; font-size: 11.5px; cursor: pointer; font-weight: 700; white-space: nowrap; color: var(--rain); }
+    .pill.active { background: var(--rain); color: #fff; }
+    .list-item { padding: 10px; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 8px; background: #f8fafc; font-size: 12.5px; }
+    .sub-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+    .sub-tab-btn { flex: 1; padding: 9px; border: 1px solid var(--border); background: #fff; color: var(--rain); font-weight: 700; border-radius: 10px; cursor: pointer; font-size: 12px; }
+    .sub-tab-btn.active { background: var(--sky); color: #fff; border-color: var(--sky); }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #e2e8f0; }
+    .toggle-row:last-child { border-bottom: none; }
+    .t-title { font-size: 12px; font-weight: 700; }
+    .t-sub { font-size: 10px; color: var(--muted); }
+    .switch { position: relative; display: inline-block; width: 42px; height: 22px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: #cbd5e1; border-radius: 99px; transition: .2s; }
+    .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+    input:checked + .slider { background: var(--sky); }
+    input:checked + .slider:before { transform: translateX(20px); }
+    .multi-hosp-box { max-height: 140px; overflow-y: auto; border: 1.5px solid #cbd5e1; border-radius: 9px; padding: 6px 10px; background: #f8fafc; margin-top: 4px; }
+    .chk-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 12.5px; font-weight: 600; color: var(--text); cursor: pointer; }
+    .chk-row input { width: 16px; height: 16px; margin: 0; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th, td { padding: 6px 5px; border-bottom: 1px solid #e2e8f0; text-align: left; white-space: nowrap; }
+    th { background: var(--sky-light); color: var(--rain); }
+    .summary-chip { display: flex; justify-content: space-between; padding: 6px 9px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 5px; font-size: 12px; }
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #fff; border-top: 1px solid var(--border); display: flex; z-index: 30; }
+    .nav-btn { flex: 1; padding: 7px 2px; border: none; background: transparent; color: var(--muted); font-size: 9px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .nav-btn .ico { font-size: 15px; }
+    .nav-btn.active { color: var(--sky); }
+    .hidden { display: none !important; }
+    .login-box { margin: 50px 18px; }
+    .toast { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 99px; font-size: 12px; z-index: 60; display: none; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.72); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .modal-card { background: #fff; border-radius: 16px; width: 100%; max-width: 390px; padding: 14px; text-align: center; max-height: 92vh; overflow-y: auto; }
+    canvas { width: 100%; border-radius: 12px; border: 1px solid var(--border); }
+    .limit-bar { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 7px 10px; font-size: 11.5px; font-weight: 700; color: #1e40af; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .logout-btn { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.45); color: #fff; border-radius: 8px; font-size: 10px; font-weight: 700; padding: 3px 8px; cursor: pointer; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="login-box">
+    <div class="card" style="padding: 22px 16px;">
+      <h1 style="margin:0;color:var(--rain);font-size:21px;text-align:center;">🔐 Mo Doctor Panel</h1>
+      <p style="font-size:12px;color:var(--muted);margin:6px 0 14px;text-align:center;">modoctor.online • Mobile + 4-Digit PIN</p>
+
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" id="btnModeSuper" onclick="setLoginMode('super')">👑 Super Admin</button>
+        <button class="sub-tab-btn" id="btnModeSub" onclick="setLoginMode('sub')">🏙️ City Sub-Admin</button>
+      </div>
+
+      <div id="superLoginFields">
+        <label>Super Admin Mobile No.</label>
+        <input id="adminMobileInput" type="tel" maxlength="10" placeholder="10-digit mobile number" style="text-align:center;" />
+        <label>4-Digit PIN</label>
+        <input id="adminPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" style="text-align:center;font-size:18px;letter-spacing:4px;" />
+        <p style="font-size:10.5px;color:var(--muted);margin:6px 0 0;text-align:center;">Default: <b>9777944686</b> / PIN <b>1234</b></p>
+      </div>
+
+      <div id="subLoginFields" class="hidden">
+        <label>1. Select City</label>
+        <select id="loginSubCity"></select>
+        <label>2. Sub-Admin 4-Digit PIN</label>
+        <input id="subPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" style="text-align:center;font-size:18px;letter-spacing:4px;" />
+        <p style="font-size:10.5px;color:var(--muted);margin:6px 0 0;">Demo PINs: Angul <b>1100</b> • Cuttack <b>2200</b> • BBSR <b>3300</b></p>
+      </div>
+
+      <button class="btn" onclick="doLogin()">Unlock Panel</button>
+      <div id="adminLockMsg" style="font-size:12px;color:var(--danger);text-align:center;margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- MAIN ADMIN APP -->
+  <div id="mainApp" class="hidden">
+    <header>
+      <div class="brand-row">
+        <h1>🩺 Mo Doctor – <span id="activeCityTitle">Angul</span></h1>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <span class="role-badge" id="roleBadge">SUPER</span>
+          <span class="pill-top" id="modePill">LOCAL</span>
+          <button class="logout-btn" onclick="logout()">Exit</button>
+        </div>
+      </div>
+      <div class="city-bar" id="cityBar"></div>
+    </header>
+
+    <div class="stats">
+      <div class="stat-card"><div class="stat-num" id="stHosp" style="color:#0284c7;">0</div><div class="stat-lbl">Hospital</div></div>
+      <div class="stat-card"><div class="stat-num" id="stPaid" style="color:var(--paid);">0</div><div class="stat-lbl">Staff Queue</div></div>
+      <div class="stat-card"><div class="stat-num" id="stTok" style="color:var(--updated);">0</div><div class="stat-lbl">Token Ready</div></div>
+      <div class="stat-card"><div class="stat-num" id="stBook" style="color:var(--booked);">0</div><div class="stat-lbl">Booked</div></div>
+    </div>
+
+    <div class="container">
+      <!-- TAB 1: ADD REQUEST -->
+      <div id="tabAdd">
+        <div class="card">
+          <h2>➕ New Appointment Request (<span class="cityLbl">Angul</span>)</h2>
+          <div class="row">
+            <div style="flex:1.4;"><label>Patient Name *</label><input id="pName" placeholder="e.g. Monu" /></div>
+            <div style="flex:0.7;"><label>Age *</label><input id="pAge" type="number" placeholder="32" /></div>
+          </div>
+          <label>Patient Mobile (WhatsApp) *</label>
+          <input id="pPhone" type="tel" maxlength="10" placeholder="10-digit mobile number" />
+          <label>Medical Issue / Symptoms *</label>
+          <input id="pProblem" placeholder="e.g. Fever, knee pain" />
+          <label>Patient Address *</label>
+          <textarea id="pAddress" placeholder="e.g. Ward 5, Main Road"></textarea>
+          <div class="row">
+            <div><label>Date *</label><input id="pDate" type="date" /></div>
+            <div><label>Preferred Time</label>
+              <select id="pPrefTime"><option>Morning</option><option>Afternoon</option><option>Evening</option><option>Emergency</option></select>
+            </div>
+          </div>
+
+          <label>1. Select Hospital / Clinic from Directory</label>
+          <select id="pHospSelect" onchange="onHospitalPick()"></select>
+          <div class="row">
+            <div style="flex:1.2;"><label>Hospital / Clinic Name *</label><input id="pHospital" placeholder="Hospital name" /></div>
+            <div style="flex:1;"><label>Hospital WhatsApp *</label><input id="pHospPhone" type="tel" maxlength="10" placeholder="10-digit" /></div>
+          </div>
+
+          <label>2. Select Doctor at this Hospital *</label>
+          <select id="pDocSelect" onchange="onDoctorPick()"></select>
+          <input id="pDoctor" placeholder="Or type doctor name (e.g. Dr. Ritesh)" style="margin-top:6px;" />
+
+          <label>Area / Beat No. (1–10) *</label>
+          <select id="pBeat">
+            <option>Beat 1</option><option>Beat 2</option><option>Beat 3</option><option>Beat 4</option><option>Beat 5</option>
+            <option>Beat 6</option><option>Beat 7</option><option>Beat 8</option><option>Beat 9</option><option>Beat 10</option>
+          </select>
+
+          <div id="routeWrap">
+            <label>Send Request To *</label>
+            <div class="route-box">
+              <div id="optHosp" class="route-opt active-hosp" onclick="setRoute('hospital')">🏥 Direct Hospital<br><span style="font-size:9px;font-weight:500;">Poster + Hospital Panel</span></div>
+              <div id="optStaff" class="route-opt" onclick="setRoute('staff')">🧑‍💼 Beat Staff<br><span style="font-size:9px;font-weight:500;">Show in Staff App</span></div>
+            </div>
+          </div>
+
+          <div id="payModeWrap">
+            <label>Payment Collection Mode *</label>
+            <div class="route-box">
+              <div id="optFullFee" class="route-opt active-fee" onclick="setPayMode('full')">💯 Full Fee<br><span style="font-size:9px;font-weight:500;">Doctor + Platform + GST</span></div>
+              <div id="optPlatFee" class="route-opt" onclick="setPayMode('platform')">🏷️ Platform Fee Only<br><span style="font-size:9px;font-weight:500;">Doctor Fee Direct</span></div>
+            </div>
+          </div>
+
+          <div class="bill-box">
+            <b>🧾 Auto Fee & GST Calculator</b>
+            <div class="row">
+              <div><label>Doctor (₹)</label><input id="fDoc" type="number" value="500" oninput="calcPreview()" /></div>
+              <div><label>Platform (₹)</label><input id="fPlat" type="number" value="120" oninput="calcPreview()" /></div>
+              <div id="gstCol"><label>GST %</label><input id="fGst" type="number" value="18" oninput="calcPreview()" /></div>
+            </div>
+            <div id="liveBillPreview" style="margin-top:6px;font-weight:700;color:#166534;">Payable Now: ₹641.60</div>
+          </div>
+          <button class="btn" id="submitBtn" onclick="addRequest()">Save & Generate Request Poster</button>
+        </div>
+      </div>
+
+      <!-- TAB 2: RECORDS -->
+      <div id="tabRecords" class="hidden">
+        <div class="filter-bar">
+          <button class="pill active" onclick="setFilter('all', this)">All</button>
+          <button class="pill" onclick="setFilter('hospital_pending', this)">Hospital</button>
+          <button class="pill" onclick="setFilter('paid', this)">Staff Queue</button>
+          <button class="pill" onclick="setFilter('updated', this)">Token Ready</button>
+          <button class="pill" onclick="setFilter('booked', this)">Booked ✅</button>
+        </div>
+        <div id="recordsList"></div>
+      </div>
+
+      <!-- TAB 3: DIRECTORY -->
+      <div id="tabDirectory" class="hidden">
+        <div class="sub-tabs">
+          <button class="sub-tab-btn active" id="btnSubHosp" onclick="switchDirTab('hosp')">🏥 Hospitals / Clinics</button>
+          <button class="sub-tab-btn" id="btnSubDoc" onclick="switchDirTab('doc')">👨‍⚕️ Doctors</button>
+        </div>
+        <div id="dirHospView">
+          <div class="card">
+            <h2>➕ Add Hospital / Clinic (<span class="cityLbl">Angul</span>)</h2>
+            <label>Name *</label><input id="nhName" placeholder="e.g. Medi Care Hospital" />
+            <div class="row">
+              <div><label>WhatsApp No. *</label><input id="nhPhone" type="tel" maxlength="10" placeholder="10-digit" /></div>
+              <div><label>4-Digit PIN *</label><input id="nhPin" maxlength="4" value="1234" placeholder="1234" /></div>
+            </div>
+            <div class="row">
+              <div><label>Beat</label><select id="nhBeat"><option>Beat 1</option><option>Beat 2</option><option>Beat 3</option><option>Beat 4</option><option>Beat 5</option><option>Beat 6</option><option>Beat 7</option><option>Beat 8</option><option>Beat 9</option><option>Beat 10</option></select></div>
+              <div><label>Fee Mode</label>
+                <select id="nhFeeMode">
+                  <option value="full">Full Fee Online</option>
+                  <option value="platform">Platform Only</option>
+                </select>
+              </div>
+            </div>
+            <label>Address</label><input id="nhAddr" placeholder="Area / Street" />
+            <button class="btn" onclick="addHospital()">Add Hospital / Clinic</button>
+          </div>
+          <div class="card"><h2>🏥 Directory – <span class="cityLbl">Angul</span></h2><div id="hospListEl"></div></div>
+        </div>
+        <div id="dirDocView" class="hidden">
+          <div class="card">
+            <h2>➕ Add Doctor (<span class="cityLbl">Angul</span>)</h2>
+            <div class="row">
+              <div><label>Doctor Name *</label><input id="ndName" placeholder="e.g. Dr. Ritesh" /></div>
+              <div><label>Specialty *</label><input id="ndSpec" placeholder="e.g. Medicine" /></div>
+            </div>
+            <label>Attach to Hospital(s) / Clinic(s) *</label>
+            <div id="ndHospChecks" class="multi-hosp-box"></div>
+            <label>Other Hospital Name (Optional, comma-separated)</label>
+            <input id="ndHospExtra" placeholder="e.g. City Clinic, Care Hospital" />
+            <div class="row">
+              <div><label>WhatsApp No. *</label><input id="ndPhone" type="tel" maxlength="10" placeholder="10-digit" /></div>
+              <div><label>Fees (₹)</label><input id="ndFee" type="number" value="500" /></div>
+            </div>
+            <button class="btn" onclick="addDoctor()">Add Doctor</button>
+          </div>
+          <div class="card"><h2>👨‍⚕️ Doctors – <span class="cityLbl">Angul</span></h2><div id="docListEl"></div></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: REPORTS -->
+      <div id="tabReport" class="hidden">
+        <div class="card">
+          <h2>📊 Report – <span class="cityLbl">Angul</span></h2>
+          <div class="row">
+            <div><label>From Date</label><input id="repFrom" type="date" onchange="renderReport()" /></div>
+            <div><label>To Date</label><input id="repTo" type="date" onchange="renderReport()" /></div>
+          </div>
+          <div class="row">
+            <div><label>Staff</label><select id="repStaff" onchange="renderReport()"><option value="ALL">All Staff</option></select></div>
+            <div><label>Hospital</label><select id="repHospital" onchange="renderReport()"><option value="ALL">All Hospitals</option></select></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-sm" style="flex:1;" onclick="clearRep()">Clear</button>
+            <button class="btn btn-green btn-sm" style="flex:1;" onclick="exportCSV()">⬇ Export CSV</button>
+          </div>
+        </div>
+        <div class="card"><h2>🧑‍💼 Staff Summary</h2><div id="repStaffSum"></div></div>
+        <div class="card"><h2>🏥 Hospital Summary</h2><div id="repHospSum"></div></div>
+        <div class="card">
+          <h2>📄 Detailed Report</h2>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Patient</th><th>Hospital</th><th>Doctor</th><th>Token</th><th>Payable</th><th>Paid?</th><th>UTR</th><th>Staff</th><th>Status</th></tr></thead><tbody id="repTable"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- TAB 5: MASTER CONTROL PANEL -->
+      <div id="tabControl" class="hidden">
+        <div class="card">
+          <h2>⚙️ Master App Features (ON / OFF)</h2>
+          <div class="toggle-row"><div><div class="t-title">Patient Payment Scanner & Bank Details</div><div class="t-sub">Auto UPI QR for final amount + A/C No. on poster & WA</div></div><label class="switch"><input type="checkbox" id="p_scanner" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">Payment Mode Selector</div><div class="t-sub">Full Fee vs Platform Fee Only</div></div><label class="switch"><input type="checkbox" id="f_payMode" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">GST Calculation (18%)</div><div class="t-sub">OFF sets GST to ₹0</div></div><label class="switch"><input type="checkbox" id="f_gst" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">Request Poster Generator</div><div class="t-sub">Auto-generate HD poster cards</div></div><label class="switch"><input type="checkbox" id="f_poster" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">Staff Routing Feature</div><div class="t-sub">Show/hide Send to Beat Staff</div></div><label class="switch"><input type="checkbox" id="f_staffRoute" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">Hospital/Doctor Directory Tab</div><div class="t-sub">Enable or disable Hosp/Dr tab</div></div><label class="switch"><input type="checkbox" id="f_dir" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">Reports & CSV Tab</div><div class="t-sub">Enable or disable Report tab</div></div><label class="switch"><input type="checkbox" id="f_reports" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+        </div>
+        <div class="card">
+          <h2>🧑‍💼 Staff App Visibility Controls</h2>
+          <div class="toggle-row"><div><div class="t-title">Patient Mobile Number</div><div class="t-sub">Hide to stop direct staff calls</div></div><label class="switch"><input type="checkbox" id="s_phone" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">Patient Address</div><div class="t-sub">Show/hide home address</div></div><label class="switch"><input type="checkbox" id="s_address" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">Medical Issue / Symptoms</div><div class="t-sub">Show/hide symptoms to staff</div></div><label class="switch"><input type="checkbox" id="s_problem" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">Bill & Fees Breakdown</div><div class="t-sub">Show fee breakdown to staff</div></div><label class="switch"><input type="checkbox" id="s_bill" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">Staff Queue Only</div><div class="t-sub">Hide hospital-only requests</div></div><label class="switch"><input type="checkbox" id="s_paidOnly" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+        </div>
+        <div class="card">
+          <h2>🏥 Hospital Request / Poster Controls</h2>
+          <div class="toggle-row"><div><div class="t-title">Patient Age</div><div class="t-sub">Show age on poster/WA</div></div><label class="switch"><input type="checkbox" id="h_age" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">Patient Mobile Number</div><div class="t-sub">OFF protects leads</div></div><label class="switch"><input type="checkbox" id="h_phone" onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">Medical Issue / Symptoms</div><div class="t-sub">Include symptoms</div></div><label class="switch"><input type="checkbox" id="h_problem" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">Patient Address</div><div class="t-sub">Include address</div></div><label class="switch"><input type="checkbox" id="h_address" onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">Preferred Date & Time</div><div class="t-sub">Include timing preference</div></div><label class="switch"><input type="checkbox" id="h_time" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><div class="t-title">Fee Collection Note</div><div class="t-sub">Show Full Fee vs Direct Fee</div></div><label class="switch"><input type="checkbox" id="h_feeNote" checked onchange="saveCtrl()"><span class="slider"></span></label></div>
+        </div>
+      </div>
+
+      <!-- TAB 6: TEAM, SUB-ADMINS & SETTINGS -->
+      <div id="tabTeam" class="hidden">
+        <div id="superTeamBlocks">
+          <div class="card">
+            <h2>🏙️ Add New City</h2>
+            <div class="row">
+              <div style="flex:1.6;"><input id="newCityInput" placeholder="e.g. Puri, Rourkela" /></div>
+              <div style="flex:0.8;"><button class="btn" style="margin-top:0;" onclick="addCity()">+ Add</button></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>👑 City Sub-Admin (1 per City)</h2>
+            <div class="row">
+              <div style="flex:1.3;"><label>Sub-Admin Name *</label><input id="saName" placeholder="e.g. Amit Nayak" /></div>
+              <div style="flex:1;"><label>4-Digit PIN *</label><input id="saPin" maxlength="4" placeholder="1100" /></div>
+            </div>
+            <label>Assign City *</label>
+            <select id="saCity"></select>
+            <label>Mobile No.</label>
+            <input id="saPhone" type="tel" maxlength="10" placeholder="10-digit mobile" />
+            <button class="btn" onclick="saveSubAdmin()">Save / Update City Sub-Admin</button>
+            <div id="subAdminListEl" style="margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>➕ Add Staff – <span class="cityLbl">Angul</span></h2>
+          <div class="limit-bar"><span>City Staff Capacity</span><span id="staffLimitText">0 / 10 Staff</span></div>
+          <div class="row">
+            <div style="flex:1.4;"><label>Staff Name</label><input id="nsName" placeholder="e.g. Rahul" /></div>
+            <div style="flex:0.9;"><label>4-Digit PIN</label><input id="nsPin" maxlength="4" placeholder="1234" /></div>
+          </div>
+          <div class="row">
+            <div style="flex:1.2;"><label>Mobile No. (Login)</label><input id="nsPhone" type="tel" maxlength="10" placeholder="10-digit mobile" /></div>
+            <div style="flex:1;"><label>Assigned Beat</label>
+              <select id="nsBeat">
+                <option>Beat 1</option><option>Beat 2</option><option>Beat 3</option><option>Beat 4</option><option>Beat 5</option>
+                <option>Beat 6</option><option>Beat 7</option><option>Beat 8</option><option>Beat 9</option><option>Beat 10</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn" onclick="addStaff()">Add Staff (Max 10 per City)</button>
+        </div>
+
+        <div class="card">
+          <h2>📋 Team List – <span class="cityLbl">Angul</span></h2>
+          <div id="teamList"></div>
+        </div>
+
+        <div id="superSettingsBlock" class="card">
+          <h2>⚙️ Master Settings & Zero-Cost Payment</h2>
+          <label>Super Admin Mobile No. (Login)</label>
+          <input id="cfgAdminPhone" type="tel" maxlength="10" placeholder="9777944686" />
+          <label>Super Admin 4-Digit PIN</label>
+          <input id="cfgPin" maxlength="4" placeholder="1234" />
+          <label>UPI ID (For Auto QR Scanner)</label>
+          <input id="cfgUpi" placeholder="modoctor@ybl" />
+          <label>Account Holder Name</label>
+          <input id="cfgAccName" placeholder="Account Holder Name" />
+          <div class="row">
+            <div style="flex:1.3;"><label>Bank Name</label><input id="cfgBank" placeholder="e.g. SBI / HDFC" /></div>
+            <div style="flex:1;"><label>IFSC Code</label><input id="cfgIfsc" placeholder="SBIN0001234" /></div>
+          </div>
+          <label>Account Number</label>
+          <input id="cfgAccNo" placeholder="Enter Bank Account Number" />
+          <button class="btn btn-green" onclick="saveSettings()">Save Settings</button>
+
+          <hr style="margin:14px 0;border:none;border-top:1px solid var(--border);" />
+          <h2>💾 Permanent Data Backup</h2>
+          <div class="btn-row">
+            <button class="btn btn-sky btn-sm" style="flex:1;" onclick="downloadFullBackup()">⬇ Download Backup (.json)</button>
+            <label class="btn btn-purple btn-sm" style="flex:1;margin:0;text-align:center;cursor:pointer;">
+              ⬆ Restore Backup
+              <input type="file" accept=".json" style="display:none;" onchange="restoreFullBackup(event)" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" onclick="switchTab('tabAdd', this)"><span class="ico">➕</span><span>Add</span></button>
+      <button class="nav-btn" onclick="switchTab('tabRecords', this)"><span class="ico">📋</span><span>Records</span></button>
+      <button class="nav-btn" id="navDir" onclick="switchTab('tabDirectory', this)"><span class="ico">🏥</span><span>Hosp/Dr</span></button>
+      <button class="nav-btn" id="navRep" onclick="switchTab('tabReport', this)"><span class="ico">📊</span><span>Report</span></button>
+      <button class="nav-btn" id="navCtrl" onclick="switchTab('tabControl', this)"><span class="ico">🎛️</span><span>Control</span></button>
+      <button class="nav-btn" id="navTeam" onclick="switchTab('tabTeam', this)"><span class="ico">👥</span><span>Team</span></button>
+    </nav>
+  </div>
+</div>
+
+<!-- POSTER MODAL -->
+<div id="posterModal" class="modal-bg hidden">
+  <div class="modal-card">
+    <h3 style="margin:0 0 8px;color:var(--rain);font-size:15px;" id="posterTitle">🖼️ Request Poster Card</h3>
+    <canvas id="posterCanvas" width="720" height="900"></canvas>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn btn-sky btn-sm" style="flex:1;" onclick="downloadPoster()">⬇ Download Poster</button>
+      <a class="btn-wa" id="posterWaBtn" style="flex:1;" target="_blank">📲 Send on WA</a>
+    </div>
+    <button class="btn btn-del" style="margin-top:8px;padding:9px;" onclick="closePoster()">Close</button>
+  </div>
+</div>
+
+<!-- TOKEN MODAL -->
+<div id="tokenModal" class="modal-bg hidden">
+  <div class="modal-card" style="text-align:left;">
+    <h3 style="margin:0 0 6px;color:var(--rain);font-size:16px;">🔢 Add / Update Token</h3>
+    <p id="tokMeta" style="font-size:12px;color:var(--muted);margin:0 0 10px;"></p>
+    <label>Token No. *</label><input id="mTokNo" placeholder="e.g. 14" />
+    <label>Exact Appointment Time *</label><input id="mTokTime" placeholder="e.g. 11:30 AM" />
+    <label>Note (Optional)</label><input id="mTokNote" placeholder="e.g. Arrive 15 min early" />
+    <div class="btn-row" style="margin-top:12px;">
+      <button class="btn btn-green btn-sm" style="flex:1;" onclick="saveAdminToken()">💾 Save & Open Patient WA</button>
+      <button class="btn btn-del btn-sm" onclick="closeTokenModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // PASTE YOUR FIREBASE REALTIME DATABASE URL BELOW FOR LIVE SYNC:
+  const FIREBASE_DB_URL = "";
+  const FB = FIREBASE_DB_URL.trim().replace(/\/$/, "");
+  const isLive = FB.startsWith("http");
+  if (isLive) document.getElementById("modePill").textContent = "LIVE";
+
+  async function dbSet(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+    if (!isLive) return;
+    try { await fetch(`${FB}/${key}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(val) }); }
+    catch (e) { console.error("Firebase PUT error:", e); }
+  }
+  async function dbGet(key, fallback) {
+    if (isLive) {
+      try {
+        const res = await fetch(`${FB}/${key}.json`);
+        if (res.ok) { const d = await res.json(); if (d !== null && d !== undefined) { localStorage.setItem(key, JSON.stringify(d)); return d; } }
+      } catch (e) { console.error("Firebase GET error:", e); }
+    }
+    const local = localStorage.getItem(key);
+    return local ? JSON.parse(local) : fallback;
+  }
+
+  const MAX_STAFF_PER_CITY = 10;
+  const CTRL_KEYS = [
+    "f_payMode","f_gst","f_poster","f_staffRoute","f_dir","f_reports",
+    "s_phone","s_address","s_problem","s_bill","s_paidOnly",
+    "h_age","h_phone","h_problem","h_address","h_time","h_feeNote",
+    "p_scanner"
+  ];
+
+  let loginMode = "super", userRole = "super", activeSubAdmin = null;
+  let loginAttempts = 0, lockUntil = 0;
+  let cities = ["Angul", "Cuttack", "Bhubaneswar"];
+  let activeCity = "Angul", requestRoute = "hospital", payMode = "full";
+  let requests = [], staffList = [], subAdmins = [], hospitals = [], doctors = [], currentFilter = "all";
+  let config = { adminPhone: "9777944686", adminPin: "1234", upiId: "modoctor@ybl", accName: "", bankName: "", accNo: "", ifsc: "" };
+  let ctrl = {
+    f_payMode: true, f_gst: true, f_poster: true, f_staffRoute: true, f_dir: true, f_reports: true,
+    s_phone: true, s_address: true, s_problem: true, s_bill: true, s_paidOnly: true,
+    h_age: true, h_phone: false, h_problem: true, h_address: false, h_time: true, h_feeNote: true,
+    p_scanner: true
+  };
+  let tokenEditId = null;
+
+  document.getElementById("pDate").valueAsDate = new Date();
+  function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.style.display = "block"; setTimeout(() => t.style.display = "none", 2600); }
+  function today() { return new Date().toISOString().split("T")[0]; }
+  function getDocHospitals(d) {
+    if (Array.isArray(d.hospitals) && d.hospitals.length) return d.hospitals;
+    if (d.hospital) return d.hospital.split(",").map(s => s.trim()).filter(Boolean);
+    return [];
+  }
+
+  function setLoginMode(mode) {
+    loginMode = mode;
+    btnModeSuper.classList.toggle("active", mode === "super");
+    btnModeSub.classList.toggle("active", mode === "sub");
+    superLoginFields.classList.toggle("hidden", mode !== "super");
+    subLoginFields.classList.toggle("hidden", mode !== "sub");
+  }
+
+  function defaultSubAdmins() {
+    return [
+      { id: "sa_angul", city: "Angul", name: "Angul Sub-Admin", phone: "9777944686", pin: "1100" },
+      { id: "sa_cuttack", city: "Cuttack", name: "Cuttack Sub-Admin", phone: "9876543210", pin: "2200" },
+      { id: "sa_bbsr", city: "Bhubaneswar", name: "BBSR Sub-Admin", phone: "9123456780", pin: "3300" }
+    ];
+  }
+  function defaultStaff() {
+    const out = [];
+    ["Angul", "Cuttack", "Bhubaneswar"].forEach((city, ci) => {
+      for (let i = 1; i <= 10; i++) {
+        out.push({ id: `s_${city.toLowerCase()}_${i}`, city, name: `${city.slice(0,3)} Staff ${i}`, phone: `90000${ci}${String(i).padStart(4,'0')}`, beat: `Beat ${i}`, pin: String(1000 + ci * 100 + i) });
+      }
+    });
+    return out;
+  }
+  function defaultHospitals() {
+    return [
+      { id: "h1", name: "Medi Care Hospital", city: "Angul", phone: "9777944686", pin: "1234", beat: "Beat 1", feeMode: "full", addr: "Hemsharpada Chowk" },
+      { id: "h2", name: "City Care Clinic", city: "Angul", phone: "9876543210", pin: "1234", beat: "Beat 2", feeMode: "platform", addr: "Kumand" },
+      { id: "h3", name: "Medi Care Cuttack", city: "Cuttack", phone: "9876543210", pin: "1234", beat: "Beat 1", feeMode: "full", addr: "Badambadi" },
+      { id: "h4", name: "BBSR City Hospital", city: "Bhubaneswar", phone: "9123456780", pin: "1234", beat: "Beat 1", feeMode: "platform", addr: "Master Canteen" }
+    ];
+  }
+  function defaultDoctors() {
+    return [
+      { id: "d1", name: "Dr. Ritesh", city: "Angul", spec: "Medicine", hospitals: ["Medi Care Hospital", "City Care Clinic"], hospital: "Medi Care Hospital, City Care Clinic", phone: "9777944686", fee: 500 },
+      { id: "d2", name: "Dr. Verma", city: "Angul", spec: "Ortho", hospitals: ["Medi Care Hospital"], hospital: "Medi Care Hospital", phone: "9876543210", fee: 600 }
+    ];
+  }
+
+  async function initLoginCities() {
+    cities = await dbGet("md_cities_master", cities);
+    subAdmins = await dbGet("md_subadmins_master", defaultSubAdmins());
+    loginSubCity.innerHTML = cities.map(c => `<option value="${c}">📍 ${c}</option>`).join("");
+  }
+
+  function handleFailedLogin() {
+    loginAttempts++;
+    if (loginAttempts >= 3) {
+      lockUntil = Date.now() + 5 * 60 * 1000;
+      adminLockMsg.textContent = "3 failed attempts! Locked for 5 minutes.";
+      toast("Locked for 5 minutes!");
+    } else {
+      const msg = `Wrong Mobile/PIN (${3 - loginAttempts} tries left)`;
+      adminLockMsg.textContent = msg;
+      toast(msg);
+    }
+  }
+
+  async function doLogin() {
+    if (Date.now() < lockUntil) {
+      const left = Math.ceil((lockUntil - Date.now()) / 1000);
+      adminLockMsg.textContent = `Locked! Try again in ${left}s`;
+      return toast(`Locked! ${left}s left`);
+    }
+    config = { ...config, ...(await dbGet("md_cfg_v1", config)) };
+    subAdmins = await dbGet("md_subadmins_master", defaultSubAdmins());
+
+    if (loginMode === "super") {
+      const mob = adminMobileInput.value.trim().replace(/\D/g, "").slice(-10);
+      const pin = adminPinInput.value.trim();
+      if (mob === String(config.adminPhone || "").replace(/\D/g, "").slice(-10) && pin === String(config.adminPin)) {
+        loginAttempts = 0; adminLockMsg.textContent = ""; userRole = "super"; activeSubAdmin = null;
+        roleBadge.textContent = "👑 SUPER";
+      } else return handleFailedLogin();
+    } else {
+      const city = loginSubCity.value;
+      const pin = subPinInput.value.trim();
+      const sa = subAdmins.find(x => x.city === city && String(x.pin) === pin);
+      if (!sa) return handleFailedLogin();
+      loginAttempts = 0; adminLockMsg.textContent = ""; userRole = "sub"; activeSubAdmin = sa; activeCity = city;
+      roleBadge.textContent = `🏙️ SUB: ${city.toUpperCase()}`;
+    }
+
+    loginScreen.classList.add("hidden");
+    mainApp.classList.remove("hidden");
+    await loadAll();
+  }
+
+  function logout() {
+    adminMobileInput.value = ""; adminPinInput.value = ""; subPinInput.value = "";
+    mainApp.classList.add("hidden"); loginScreen.classList.remove("hidden");
+    initLoginCities();
+  }
+
+  function setRoute(mode) {
+    requestRoute = mode;
+    optHosp.className = "route-opt" + (mode === "hospital" ? " active-hosp" : "");
+    optStaff.className = "route-opt" + (mode === "staff" ? " active-staff" : "");
+    submitBtn.textContent = mode === "hospital" ? "Save & Generate Hospital Poster" : "Save & Send to Beat Staff";
+  }
+  function setPayMode(mode) {
+    payMode = mode;
+    optFullFee.className = "route-opt" + (mode === "full" ? " active-fee" : "");
+    optPlatFee.className = "route-opt" + (mode === "platform" ? " active-hosp" : "");
+    calcPreview();
+  }
+  function calcBill(docFee, platFee, gstPct, mode) {
+    const d = Number(docFee) || 0, p = Number(platFee) || 0;
+    const g = ctrl.f_gst ? (Number(gstPct) || 0) : 0;
+    const gstAmt = +(p * g / 100).toFixed(2);
+    const total = mode === "platform" ? +(p + gstAmt).toFixed(2) : +(d + p + gstAmt).toFixed(2);
+    return { d, p, g, gstAmt, total };
+  }
+  function calcPreview() {
+    const b = calcBill(fDoc.value, fPlat.value, fGst.value, payMode);
+    liveBillPreview.textContent = payMode === "platform"
+      ? `Payable Now: ₹${b.total.toFixed(2)} (Platform ₹${b.p} + GST ₹${b.gstAmt.toFixed(2)}) • Doctor Fee ₹${b.d} Direct`
+      : `Payable Now: ₹${b.total.toFixed(2)} (Doctor ₹${b.d} + Platform ₹${b.p} + GST ₹${b.gstAmt.toFixed(2)})`;
+  }
+
+  function applyRoleAndFeatureControls() {
+    const isSuper = userRole === "super";
+    payModeWrap.classList.toggle("hidden", !ctrl.f_payMode);
+    routeWrap.classList.toggle("hidden", !ctrl.f_staffRoute);
+    gstCol.classList.toggle("hidden", !ctrl.f_gst);
+    navDir.classList.toggle("hidden", !ctrl.f_dir);
+    navRep.classList.toggle("hidden", !ctrl.f_reports);
+    navCtrl.classList.toggle("hidden", !isSuper);
+    superTeamBlocks.classList.toggle("hidden", !isSuper);
+    superSettingsBlock.classList.toggle("hidden", !isSuper);
+    cityBar.classList.toggle("hidden", !isSuper);
+    calcPreview();
+  }
+
+  function switchCity(city) {
+    if (userRole === "sub") return;
+    activeCity = city; localStorage.setItem("md_active_city", city);
+    activeCityTitle.textContent = city; document.querySelectorAll(".cityLbl").forEach(el => el.textContent = city);
+    renderCityBar(); populateSelectors(); render(); renderReport();
+  }
+  function renderCityBar() {
+    cityBar.innerHTML = cities.map(c => `<button class="city-btn ${c === activeCity ? 'active' : ''}" onclick="switchCity('${c}')">📍 ${c}</button>`).join("");
+  }
+  async function addCity() {
+    const c = newCityInput.value.trim(); if (!c) return toast("Enter city name");
+    if (!cities.includes(c)) { cities.push(c); await dbSet("md_cities_master", cities); }
+    newCityInput.value = ""; populateSelectors(); switchCity(c);
+  }
+  async function saveSubAdmin() {
+    const name = saName.value.trim(), pin = saPin.value.trim(), city = saCity.value, phone = saPhone.value.trim();
+    if (!name || !city || pin.length !== 4) return toast("Name, City & 4-digit PIN required");
+    const idx = subAdmins.findIndex(x => x.city === city);
+    if (idx >= 0) subAdmins[idx] = { ...subAdmins[idx], name, pin, phone };
+    else subAdmins.push({ id: "sa_" + Date.now(), city, name, phone, pin });
+    await dbSet("md_subadmins_master", subAdmins);
+    saName.value = ""; saPin.value = ""; saPhone.value = "";
+    render(); toast(`${city} Sub-Admin saved!`);
+  }
+  async function delSubAdmin(id) {
+    if (!confirm("Remove this Sub-Admin?")) return;
+    subAdmins = subAdmins.filter(x => x.id !== id);
+    await dbSet("md_subadmins_master", subAdmins); render();
+  }
+
+  function switchTab(id, btn) {
+    if (id === "tabControl" && userRole !== "super") return;
+    ["tabAdd","tabRecords","tabDirectory","tabReport","tabControl","tabTeam"].forEach(t => document.getElementById(t).classList.toggle("hidden", t !== id));
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active"); render(); if (id === "tabReport") renderReport();
+  }
+  function switchDirTab(w) {
+    btnSubHosp.classList.toggle("active", w === "hosp"); btnSubDoc.classList.toggle("active", w === "doc");
+    dirHospView.classList.toggle("hidden", w !== "hosp"); dirDocView.classList.toggle("hidden", w !== "doc");
+  }
+  function setFilter(f, el) { currentFilter = f; document.querySelectorAll(".pill").forEach(p => p.classList.remove("active")); el.classList.add("active"); render(); }
+
+  async function loadAll() {
+    config = { ...config, ...(await dbGet("md_cfg_v1", config)) };
+    cfgAdminPhone.value = config.adminPhone || "";
+    cfgUpi.value = config.upiId || ""; cfgPin.value = config.adminPin || "1234";
+    cfgAccName.value = config.accName || ""; cfgBank.value = config.bankName || "";
+    cfgAccNo.value = config.accNo || ""; cfgIfsc.value = config.ifsc || "";
+
+    ctrl = { ...ctrl, ...(await dbGet("md_visibility_ctrl", ctrl)) };
+    CTRL_KEYS.forEach(k => { const el = document.getElementById(k); if (el) el.checked = !!ctrl[k]; });
+
+    cities = await dbGet("md_cities_master", cities);
+    if (userRole === "super") activeCity = localStorage.getItem("md_active_city") || cities[0];
+    requests = await dbGet("md_reqs_master", []);
+    staffList = await dbGet("md_staff_master", defaultStaff());
+    subAdmins = await dbGet("md_subadmins_master", defaultSubAdmins());
+    hospitals = await dbGet("md_hosp_master", defaultHospitals());
+    doctors = await dbGet("md_doc_master", defaultDoctors());
+
+    activeCityTitle.textContent = activeCity;
+    document.querySelectorAll(".cityLbl").forEach(el => el.textContent = activeCity);
+    renderCityBar(); populateSelectors(); applyRoleAndFeatureControls(); render();
+  }
+
+  async function saveCtrl() {
+    CTRL_KEYS.forEach(k => { const el = document.getElementById(k); if (el) ctrl[k] = el.checked; });
+    await dbSet("md_visibility_ctrl", ctrl);
+    applyRoleAndFeatureControls(); toast("Control settings synced!");
+  }
+
+  function populateSelectors() {
+    saCity.innerHTML = cities.map(c => `<option value="${c}">${c}</option>`).join("");
+    const ch = hospitals.filter(h => (h.city || "Angul") === activeCity);
+    pHospSelect.innerHTML = `<option value="">-- Select from ${activeCity} Directory --</option>` +
+      ch.map(h => `<option value="${h.id}">${h.name} (${h.feeMode === 'platform' ? 'Direct Fee' : 'Full Fee'})</option>`).join("");
+    ndHospChecks.innerHTML = ch.length
+      ? ch.map(h => `<label class="chk-row"><input type="checkbox" class="docHospChk" value="${h.name}" /><span>${h.name}</span></label>`).join("")
+      : `<div style="font-size:11.5px;color:var(--muted);padding:4px 0;">Add a hospital first.</div>`;
+    populateDoctorDropdown("");
+    const cs = staffList.filter(s => (s.city || "Angul") === activeCity).map(s => s.name);
+    repStaff.innerHTML = `<option value="ALL">All Staff (${activeCity})</option>` + [...new Set(cs)].map(n => `<option>${n}</option>`).join("");
+    repHospital.innerHTML = `<option value="ALL">All Hospitals (${activeCity})</option>` + [...new Set(ch.map(h => h.name))].map(n => `<option>${n}</option>`).join("");
+  }
+
+  function populateDoctorDropdown(hospName) {
+    const cd = doctors.filter(d => (d.city || "Angul") === activeCity);
+    const filtered = hospName ? cd.filter(d => getDocHospitals(d).some(hn => hn.toLowerCase() === hospName.toLowerCase())) : cd;
+    if (filtered.length) {
+      pDocSelect.innerHTML = `<option value="">-- Select Doctor (${filtered.length} available) --</option>` +
+        filtered.map(d => `<option value="${d.id}">${d.name} (${d.spec}) — ₹${d.fee}</option>`).join("");
+    } else pDocSelect.innerHTML = `<option value="">-- No doctor attached --</option>`;
+  }
+
+  function onHospitalPick() {
+    const h = hospitals.find(x => x.id === pHospSelect.value);
+    if (h) {
+      pHospital.value = h.name; pHospPhone.value = h.phone; pBeat.value = h.beat;
+      setPayMode(h.feeMode === "platform" ? "platform" : "full");
+      populateDoctorDropdown(h.name); pDoctor.value = "";
+    } else populateDoctorDropdown("");
+  }
+  function onDoctorPick() {
+    const d = doctors.find(x => x.id === pDocSelect.value);
+    if (d) { pDoctor.value = `${d.name} (${d.spec})`; fDoc.value = Number(d.fee) || 500; calcPreview(); }
+  }
+
+  async function addRequest() {
+    const name = pName.value.trim(), phone = pPhone.value.trim(), hospital = pHospital.value.trim();
+    const doctor = pDoctor.value.trim() || "General / Any Doctor";
+    if (!name || !phone || !hospital) return toast("Name, Mobile & Hospital required");
+    const b = calcBill(fDoc.value, fPlat.value, fGst.value, payMode);
+    const invNo = "MD-" + new Date().getFullYear() + "-" + String(Date.now()).slice(-4);
+    const newReq = {
+      id: "req_" + Date.now(), invNo, city: activeCity, name, age: pAge.value || "-", phone,
+      problem: pProblem.value || "-", address: pAddress.value || "-",
+      date: pDate.value, prefTime: pPrefTime.value, hospital, doctor, hospPhone: pHospPhone.value.trim(),
+      beat: pBeat.value, assignedTo: requestRoute, payMode,
+      docFee: b.d, platFee: b.p, gstPct: b.g, gstAmt: b.gstAmt, totalFee: b.total,
+      status: requestRoute === "hospital" ? "hospital_pending" : "paid",
+      tokenNo: "", apptTime: "", note: "", updatedBy: "", payVerified: false, utr: "", createdAt: Date.now()
+    };
+    requests.unshift(newReq);
+    await dbSet("md_reqs_master", requests);
+    if (requestRoute === "hospital") {
+      if (ctrl.f_poster) openPoster(newReq.id, "hospital");
+      else window.open(waHospitalRequestUrl(newReq), "_blank");
+    } else toast(`Sent to ${activeCity} • ${newReq.beat} Staff!`);
+    ["pName","pAge","pPhone","pProblem","pAddress","pHospital","pHospPhone","pDoctor"].forEach(id => document.getElementById(id).value = "");
+    pHospSelect.value = ""; pDocSelect.value = ""; populateDoctorDropdown(""); render();
+  }
+
+  function waHospitalRequestUrl(r) {
+    const raw = (r.hospPhone || "").replace(/\D/g, ""); if (!raw) return null;
+    let msg = `Hello *${r.hospital}* (${r.city}),\nNew appointment request from *Mo Doctor*:\nPatient: ${r.name}${ctrl.h_age ? ` (${r.age}y)` : ""}\nDoctor: ${r.doctor || "-"}`;
+    if (ctrl.h_problem) msg += `\nSymptoms: ${r.problem}`;
+    if (ctrl.h_time) msg += `\nDate: ${r.date} (${r.prefTime})`;
+    if (ctrl.h_phone) msg += `\nMobile: ${r.phone}`;
+    if (ctrl.h_address) msg += `\nAddress: ${r.address}`;
+    if (ctrl.h_feeNote) msg += `\nFee Mode: ${r.payMode === "platform" ? "Collect Doctor Fee Direct from Patient" : "Full Fee Collected via Mo Doctor"}`;
+    msg += `\n\nPlease confirm Token No. & Time.\n*Team Mo Doctor* (modoctor.online)`;
+    return `https://wa.me/91${raw.slice(-10)}?text=${encodeURIComponent(msg)}`;
+  }
+
+  function waPatientUrl(r) {
+    const feeText = r.payMode === "platform"
+      ? `• Platform Fee: ₹${r.platFee}\n• GST (${r.gstPct}%): ₹${r.gstAmt}\n• *Payable Now: ₹${r.totalFee}*\n• Note: Pay Doctor Fee (₹${r.docFee}) directly at Hospital.`
+      : `• Doctor Fee: ₹${r.docFee}\n• Platform Fee: ₹${r.platFee}\n• GST (${r.gstPct}%): ₹${r.gstAmt}\n• *Total Payable: ₹${r.totalFee}*`;
+    const tokLine = r.tokenNo ? `\n*Token No.: ${r.tokenNo}*\n*Time: ${r.apptTime}*\n` : "";
+    let payInfo = "";
+    if (ctrl.p_scanner) {
+      payInfo += `\n\n*Payment Details (Final Amount: ₹${r.totalFee})*\n• UPI ID: ${config.upiId}`;
+      if (config.accNo) payInfo += `\n• Bank: ${config.bankName || "-"} | A/C Name: ${config.accName || "-"}\n• A/C No.: ${config.accNo}\n• IFSC: ${config.ifsc || "-"}`;
+      const upiPayUrl = `upi://pay?pa=${encodeURIComponent(config.upiId)}&pn=${encodeURIComponent(config.accName || "Mo Doctor")}&am=${Number(r.totalFee).toFixed(2)}&cu=INR`;
+      payInfo += `\n• Direct UPI Link: ${upiPayUrl}`;
+    }
+    const msg = `Hello ${r.name},\n\n*Mo Doctor* Appointment ${r.tokenNo ? "CONFIRMED" : "Request"} (${r.invNo})\n${r.hospital} (${r.city})\nDoctor: ${r.doctor || "-"}\nDate: ${r.date} (${r.prefTime})${tokLine}\n*Fee Details*\n${feeText}${payInfo}\n${r.note ? `\nNote: ${r.note}\n` : ""}\n*Team Mo Doctor* (modoctor.online)`;
+    return `https://wa.me/91${r.phone.replace(/\D/g, "").slice(-10)}?text=${encodeURIComponent(msg)}`;
+  }
+
+  async function verifyPayment(id) {
+    const r = requests.find(x => x.id === id); if (!r) return;
+    const utr = prompt(`Enter 12-digit UTR / Ref No. for ${r.name} (₹${r.totalFee}):\n(Check PhonePe/GPay/Bank App first)`, r.utr || "");
+    if (utr === null) return;
+    r.utr = utr.trim() || "BANK-CHECKED";
+    r.payVerified = true;
+    await dbSet("md_reqs_master", requests);
+    render(); toast(`Payment verified for ${r.name}!`);
+  }
+
+  function openTokenModal(id) {
+    const r = requests.find(x => x.id === id); if (!r) return;
+    tokenEditId = id; tokMeta.textContent = `${r.name} • ${r.hospital} • ${r.doctor || "-"}`;
+    mTokNo.value = r.tokenNo || ""; mTokTime.value = r.apptTime || r.prefTime || ""; mTokNote.value = r.note || "";
+    tokenModal.classList.remove("hidden");
+  }
+  function closeTokenModal() { tokenModal.classList.add("hidden"); tokenEditId = null; }
+  async function saveAdminToken() {
+    const r = requests.find(x => x.id === tokenEditId); if (!r) return;
+    const tok = mTokNo.value.trim(), tim = mTokTime.value.trim();
+    if (!tok || !tim) return toast("Token No. & Time required");
+    r.tokenNo = tok; r.apptTime = tim; r.note = mTokNote.value.trim();
+    r.updatedBy = userRole === "super" ? "Super Admin" : `Sub-Admin (${activeCity})`;
+    r.status = "updated";
+    await dbSet("md_reqs_master", requests);
+    closeTokenModal(); render();
+    window.open(waPatientUrl(r), "_blank");
+    toast(`Token #${tok} saved & opened Patient WA!`);
+  }
+
+  function openPoster(id, target) {
+    const r = requests.find(x => x.id === id); if (!r) return;
+    const c = document.getElementById("posterCanvas"), ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 0, 900);
+    g.addColorStop(0, "#0284c7"); g.addColorStop(0.28, "#0369a1"); g.addColorStop(0.28, "#f0f9ff"); g.addColorStop(1, "#e0f2fe");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 900);
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 46px system-ui"; ctx.fillText("MO DOCTOR", 44, 88);
+    ctx.font = "600 22px system-ui"; ctx.fillStyle = "#bae6fd";
+    ctx.fillText(target === "hospital" ? "HOSPITAL APPOINTMENT REQUEST" : "PATIENT APPOINTMENT & FEE CARD", 44, 128);
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 20px system-ui"; ctx.fillText(`City: ${r.city}  •  Ref: ${r.invNo}`, 44, 170);
+    ctx.fillStyle = "#ffffff";
+    ctx.roundRect ? (ctx.beginPath(), ctx.roundRect(36, 220, 648, 560, 22), ctx.fill()) : ctx.fillRect(36, 220, 648, 560);
+    let y = 272;
+    const addLine = (label, val, color = "#0f172a") => {
+      ctx.fillStyle = "#64748b"; ctx.font = "bold 16px system-ui"; ctx.fillText(label.toUpperCase(), 66, y);
+      ctx.fillStyle = color; ctx.font = "bold 23px system-ui"; ctx.fillText(String(val).slice(0, 32), 66, y + 28); y += 66;
+    };
+    addLine("Patient Name", `${r.name}${target === 'patient' || ctrl.h_age ? ` (${r.age} yrs)` : ""}`);
+    addLine("Hospital / Clinic", r.hospital, "#0369a1");
+    addLine("Doctor", r.doctor || "General / Any Doctor", "#6b21a8");
+    if (target === "patient" || ctrl.h_time) addLine("Date & Time", `${r.date} • ${r.prefTime}`);
+    if (r.tokenNo) addLine("Token No. & Exact Time", `Token #${r.tokenNo}  •  ${r.apptTime}`, "#16a34a");
+    if ((target === "patient" || ctrl.h_problem) && y < 600) addLine("Medical Issue / Symptoms", r.problem);
+    ctx.fillStyle = "#f0fdf4"; ctx.fillRect(60, 665, 600, 95);
+    ctx.fillStyle = "#166534"; ctx.font = "bold 22px system-ui";
+    if (r.payMode === "platform") {
+      ctx.fillText(`PLATFORM FEE ONLY: ₹${r.totalFee.toFixed(2)}`, 82, 706);
+      ctx.font = "600 18px system-ui"; ctx.fillText(`Doctor Fee (₹${r.docFee}) payable directly at Hospital`, 82, 738);
+    } else {
+      ctx.fillText(`FULL FEE: ₹${r.totalFee.toFixed(2)}`, 82, 706);
+      ctx.font = "600 18px system-ui"; ctx.fillText(`Dr ₹${r.docFee} + Plat ₹${r.platFee} + GST`, 82, 738);
+    }
+
+    if (target === "patient" && ctrl.p_scanner) {
+      const upiData = `upi://pay?pa=${encodeURIComponent(config.upiId)}&pn=${encodeURIComponent(config.accName || "Mo Doctor")}&am=${Number(r.totalFee).toFixed(2)}&cu=INR`;
+      const qrImg = new Image();
+      qrImg.crossOrigin = "anonymous";
+      qrImg.onload = () => {
+        ctx.drawImage(qrImg, 495, 490, 150, 150);
+        ctx.fillStyle = "#0369a1"; ctx.font = "bold 13px system-ui";
+        ctx.fillText(`Scan to Pay ₹${r.totalFee}`, 506, 656);
+      };
+      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiData)}`;
+      if (config.accNo) {
+        ctx.fillStyle = "#0f172a"; ctx.font = "bold 14px system-ui";
+        ctx.fillText(`A/C: ${config.accNo} | IFSC: ${config.ifsc || "-"} | UPI: ${config.upiId}`, 66, 774);
+      }
+    }
+
+    ctx.fillStyle = "#0369a1"; ctx.font = "bold 22px system-ui"; ctx.fillText("modoctor.online  •  Trusted Healthcare Partner", 120, 840);
+    posterTitle.textContent = target === "hospital" ? "🏥 Hospital Request Poster" : "👤 Patient Request Poster";
+    posterWaBtn.href = target === "hospital" ? (waHospitalRequestUrl(r) || "#") : waPatientUrl(r);
+    posterModal.classList.remove("hidden");
+  }
+  function closePoster() { posterModal.classList.add("hidden"); }
+  function downloadPoster() { const a = document.createElement("a"); a.download = `MoDoctor-Poster-${Date.now()}.png`; a.href = posterCanvas.toDataURL("image/png"); a.click(); }
+
+  async function setStatus(id, s) { const r = requests.find(x => x.id === id); if (!r) return; r.status = s; await dbSet("md_reqs_master", requests); render(); toast("Synced"); }
+  async function delReq(id) { if (!confirm("Delete request?")) return; requests = requests.filter(r => r.id !== id); await dbSet("md_reqs_master", requests); render(); }
+  async function addHospital() {
+    const name = nhName.value.trim(), phone = nhPhone.value.trim(), pin = nhPin.value.trim() || "1234";
+    if (!name || !phone) return toast("Name & WA required");
+    hospitals.unshift({ id: "h_" + Date.now(), city: activeCity, name, phone, pin, beat: nhBeat.value, feeMode: nhFeeMode.value, addr: nhAddr.value.trim() || "-" });
+    await dbSet("md_hosp_master", hospitals); nhName.value = ""; nhPhone.value = ""; nhAddr.value = ""; populateSelectors(); render(); toast("Hospital added");
+  }
+  async function delHospital(id) { if (!confirm("Remove hospital?")) return; hospitals = hospitals.filter(x => x.id !== id); await dbSet("md_hosp_master", hospitals); populateSelectors(); render(); }
+  async function addDoctor() {
+    const name = ndName.value.trim(), phone = ndPhone.value.trim();
+    const checked = [...document.querySelectorAll(".docHospChk:checked")].map(el => el.value);
+    const extras = ndHospExtra.value.split(",").map(s => s.trim()).filter(Boolean);
+    const hospList = [...new Set([...checked, ...extras])];
+    if (!name || !hospList.length || !phone) return toast("Doctor Name, Hospital(s) & WA required");
+    doctors.unshift({ id: "d_" + Date.now(), city: activeCity, name, spec: ndSpec.value.trim() || "General", hospitals: hospList, hospital: hospList.join(", "), phone, fee: Number(ndFee.value) || 500 });
+    await dbSet("md_doc_master", doctors);
+    ndName.value = ""; ndSpec.value = ""; ndHospExtra.value = ""; ndPhone.value = "";
+    document.querySelectorAll(".docHospChk").forEach(el => el.checked = false);
+    populateDoctorDropdown(pHospital.value.trim()); render(); toast(`${name} attached!`);
+  }
+  async function delDoctor(id) { if (!confirm("Remove doctor?")) return; doctors = doctors.filter(x => x.id !== id); await dbSet("md_doc_master", doctors); populateDoctorDropdown(pHospital.value.trim()); render(); }
+
+  async function addStaff() {
+    const cityStaff = staffList.filter(s => (s.city || "Angul") === activeCity);
+    if (cityStaff.length >= MAX_STAFF_PER_CITY) return toast(`Max ${MAX_STAFF_PER_CITY} staff per city!`);
+    const name = nsName.value.trim(), pin = nsPin.value.trim(), phone = nsPhone.value.trim();
+    if (!name || !phone || pin.length !== 4) return toast("Name, Mobile & 4-digit PIN required");
+    staffList.push({ id: "s_" + Date.now(), city: activeCity, name, phone, pin, beat: nsBeat.value });
+    await dbSet("md_staff_master", staffList); nsName.value = ""; nsPhone.value = ""; nsPin.value = ""; populateSelectors(); render(); toast(`Staff added (${cityStaff.length + 1}/10)`);
+  }
+  async function delStaff(id) { if (!confirm("Remove staff?")) return; staffList = staffList.filter(s => s.id !== id); await dbSet("md_staff_master", staffList); populateSelectors(); render(); }
+
+  async function saveSettings() {
+    config.adminPhone = cfgAdminPhone.value.trim() || "9777944686";
+    config.adminPin = cfgPin.value.trim() || "1234";
+    config.upiId = cfgUpi.value.trim() || "modoctor@ybl";
+    config.accName = cfgAccName.value.trim();
+    config.bankName = cfgBank.value.trim();
+    config.accNo = cfgAccNo.value.trim();
+    config.ifsc = cfgIfsc.value.trim().toUpperCase();
+    await dbSet("md_cfg_v1", config);
+    toast("Settings & Bank details saved!");
+  }
+
+  function downloadFullBackup() {
+    const backup = { exportedAt: new Date().toISOString(), config, ctrl, cities, subAdmins, staffList, hospitals, doctors, requests };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `MoDoctor-Full-Backup-${today()}.json`; a.click();
+    toast("Full backup downloaded!");
+  }
+  async function restoreFullBackup(e) {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (data.requests) { requests = data.requests; await dbSet("md_reqs_master", requests); }
+      if (data.hospitals) { hospitals = data.hospitals; await dbSet("md_hosp_master", hospitals); }
+      if (data.doctors) { doctors = data.doctors; await dbSet("md_doc_master", doctors); }
+      if (data.staffList) { staffList = data.staffList; await dbSet("md_staff_master", staffList); }
+      if (data.subAdmins) { subAdmins = data.subAdmins; await dbSet("md_subadmins_master", subAdmins); }
+      if (data.cities) { cities = data.cities; await dbSet("md_cities_master", cities); }
+      if (data.config) { config = data.config; await dbSet("md_cfg_v1", config); }
+      if (data.ctrl) { ctrl = data.ctrl; await dbSet("md_visibility_ctrl", ctrl); }
+      await loadAll(); toast("Backup restored successfully!");
+    } catch (err) { toast("Invalid backup file"); }
+    e.target.value = "";
+  }
+
+  function badge(s) {
+    if (s === "hospital_pending") return `<span class="badge b-hosp">Hospital</span>`;
+    if (s === "paid") return `<span class="badge b-paid">Staff Queue</span>`;
+    if (s === "updated") return `<span class="badge b-updated">Token Ready</span>`;
+    return `<span class="badge b-booked">Booked ✅</span>`;
+  }
+
+  function render() {
+    const cr = requests.filter(r => (r.city || "Angul") === activeCity);
+    stHosp.textContent = cr.filter(r => r.status === "hospital_pending").length;
+    stPaid.textContent = cr.filter(r => r.status === "paid").length;
+    stTok.textContent = cr.filter(r => r.status === "updated").length;
+    stBook.textContent = cr.filter(r => r.status === "booked").length;
+
+    const list = currentFilter === "all" ? cr : cr.filter(r => r.status === currentFilter);
+    recordsList.innerHTML = list.length ? list.map(r => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>${r.name} (${r.age}y)</strong>
+          <div><span class="badge b-mode">${r.payMode === 'platform' ? 'PLAT ONLY' : 'FULL FEE'}</span> ${badge(r.status)}</div>
+        </div>
+        <div class="info-grid">
+          <b>🏥</b> ${r.hospital} (${r.beat}) • <b>📅</b> ${r.date}<br>
+          <b>👨‍⚕️</b> ${r.doctor || "-"}<br>
+          <b>🩺</b> ${r.problem} • <b>📞</b> ${r.phone}<br>
+          <b>💰 ${r.invNo}:</b> Payable <b>₹${r.totalFee}</b> ${r.payMode === 'platform' ? `(Dr ₹${r.docFee} Direct)` : ''}
+        </div>
+        ${r.tokenNo ? `<div class="token-box"><b>Token:</b> #${r.tokenNo} | <b>Time:</b> ${r.apptTime} | <b>By:</b> ${r.updatedBy}</div>` : ""}
+        <div class="btn-row">
+          ${r.payVerified ? `<span class="badge b-booked" style="padding:6px 9px;">✅ PAID (UTR: ${r.utr || 'Verified'})</span>` : `<button class="btn btn-sm" style="background:#0f766e;" onclick="verifyPayment('${r.id}')">🛡️ Verify Pay</button>`}
+          <button class="btn btn-purple btn-sm" onclick="openTokenModal('${r.id}')">🔢 Token</button>
+          <button class="btn btn-sky btn-sm" onclick="openPoster('${r.id}','hospital')">🏥 Hosp</button>
+          <button class="btn btn-green btn-sm" onclick="openPoster('${r.id}','patient')">👤 Patient</button>
+          ${r.status === "hospital_pending" ? `<button class="btn btn-purple btn-sm" style="background:#6d28d9;" onclick="setStatus('${r.id}','paid')">Send Staff</button>` : ""}
+          ${r.status === "updated" ? `<button class="btn btn-green btn-sm" onclick="setStatus('${r.id}','booked')">Book</button>` : ""}
+          <button class="btn btn-del btn-sm" onclick="delReq('${r.id}')">Del</button>
+        </div>
+      </div>`).join("") : `<div class="card" style="text-align:center;color:var(--muted);">No records in ${activeCity}.</div>`;
+
+    const ch = hospitals.filter(h => (h.city || "Angul") === activeCity);
+    const cd = doctors.filter(d => (d.city || "Angul") === activeCity);
+    hospListEl.innerHTML = ch.map(h => {
+      const attachedDocs = cd.filter(d => getDocHospitals(d).some(hn => hn.toLowerCase() === h.name.toLowerCase()));
+      return `<div class="list-item">
+        <div style="display:flex;justify-content:space-between;"><strong>${h.name}</strong><span class="badge b-mode">${h.feeMode === 'platform' ? 'Direct Fee' : 'Full Fee App'}</span></div>
+        <div style="font-size:11px;color:var(--muted);margin:3px 0;">${h.beat} • WA: ${h.phone} • PIN: <b>${h.pin || "1234"}</b> • ${h.addr}</div>
+        <div style="font-size:11.5px;color:#0369a1;margin:4px 0;"><b>Doctors (${attachedDocs.length}):</b> ${attachedDocs.length ? attachedDocs.map(d => `${d.name} (${d.spec})`).join(", ") : "None"}</div>
+        <button class="btn btn-del btn-sm" onclick="delHospital('${h.id}')">Remove</button>
+      </div>`;
+    }).join("") || `<div style="font-size:12px;color:var(--muted);">No hospitals added.</div>`;
+
+    docListEl.innerHTML = cd.map(d => {
+      const hArr = getDocHospitals(d);
+      return `<div class="list-item">
+        <div style="display:flex;justify-content:space-between;"><strong>${d.name}</strong><span class="badge b-paid">${d.spec}</span></div>
+        <div style="font-size:11.5px;margin:4px 0;"><b>Hospitals (${hArr.length}):</b> ${hArr.join(" • ") || "-"}</div>
+        <div style="font-size:11px;color:var(--muted);margin:3px 0;">WA: ${d.phone} • Fee: ₹${d.fee}</div>
+        <button class="btn btn-del btn-sm" onclick="delDoctor('${d.id}')">Remove</button>
+      </div>`;
+    }).join("") || `<div style="font-size:12px;color:var(--muted);">No doctors added.</div>`;
+
+    subAdminListEl.innerHTML = subAdmins.map(sa => `
+      <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;">
+        <div><b>${sa.name}</b> • <span style="color:var(--rain);font-weight:700;">${sa.city}</span><br><span style="font-size:11px;color:var(--muted);">PIN: <b>${sa.pin}</b> • WA: ${sa.phone || "-"}</span></div>
+        <button class="btn btn-del btn-sm" onclick="delSubAdmin('${sa.id}')">Remove</button>
+      </div>`).join("") || `<div style="font-size:12px;color:var(--muted);">No Sub-Admins added.</div>`;
+
+    const cs = staffList.filter(s => (s.city || "Angul") === activeCity);
+    staffLimitText.textContent = `${cs.length} / ${MAX_STAFF_PER_CITY} Staff`;
+    teamList.innerHTML = cs.map(s => `<div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><div><b>${s.name}</b> • ${s.beat}<br><span style="font-size:11px;color:var(--muted);">Mob: ${s.phone || "-"} • PIN: <b>${s.pin}</b></span></div><button class="btn btn-del btn-sm" onclick="delStaff('${s.id}')">Remove</button></div>`).join("") || `<div style="font-size:12px;color:var(--muted);">No staff in ${activeCity}.</div>`;
+  }
+
+  function clearRep() { repFrom.value = ""; repTo.value = ""; repStaff.value = "ALL"; repHospital.value = "ALL"; renderReport(); }
+  function getRepList() {
+    const f = repFrom.value, t = repTo.value;
+    return requests.filter(r =>
+      (r.city || "Angul") === activeCity &&
+      (!f || r.date >= f) && (!t || r.date <= t) &&
+      (repStaff.value === "ALL" || r.updatedBy === repStaff.value) &&
+      (repHospital.value === "ALL" || r.hospital === repHospital.value)
+    );
+  }
+  function renderReport() {
+    const list = getRepList(), sm = {}, hm = {};
+    list.forEach(r => { const sk = r.updatedBy || "Pending"; sm[sk] = (sm[sk] || 0) + 1; hm[r.hospital] = (hm[r.hospital] || 0) + 1; });
+    repStaffSum.innerHTML = Object.entries(sm).map(([k, v]) => `<div class="summary-chip"><span>${k}</span><b>${v}</b></div>`).join("") || "No data";
+    repHospSum.innerHTML = Object.entries(hm).map(([k, v]) => `<div class="summary-chip"><span>${k}</span><b>${v}</b></div>`).join("") || "No data";
+    repTable.innerHTML = list.map(r => `<tr><td>${r.date}</td><td>${r.name}</td><td>${r.hospital}</td><td>${r.doctor||"-"}</td><td>${r.tokenNo||"-"}</td><td>₹${r.totalFee}</td><td>${r.payVerified ? "YES" : "NO"}</td><td>${r.utr || "-"}</td><td>${r.updatedBy||"-"}</td><td>${r.status}</td></tr>`).join("");
+  }
+  function exportCSV() {
+    const list = getRepList(); if (!list.length) return toast("No data");
+    const h = ["City","Date","InvNo","Patient","Age","Mobile","Hospital","Doctor","Beat","FeeMode","Token","Time","PayableNow","DocFee","PlatFee","GST","PayVerified","UTR","Staff","Status"];
+    const rows = list.map(r => [r.city,r.date,r.invNo,r.name,r.age,r.phone,r.hospital,r.doctor||"",r.beat,r.payMode,r.tokenNo,r.apptTime,r.totalFee,r.docFee,r.platFee,r.gstAmt,r.payVerified?"YES":"NO",r.utr||"",r.updatedBy,r.status].map(v => `"${String(v||"").replace(/"/g,'""')}"`).join(","));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[h.join(","), ...rows].join("\n")], { type: "text/csv" })); a.download = `MoDoctor-${activeCity}-${today()}.csv`; a.click();
+  }
+
+  initLoginCities();
+</script>
+</body>
+</html>
